@@ -8,6 +8,7 @@ import { applyStep, exampleText } from "../tour/chapters"
 import { article, type Program } from "./article"
 import type { Editors } from "./editors"
 import { run, type RunResult } from "./run"
+import { createMenu } from "./menu"
 import "./introduction.css"
 
 const projectRoot = "/workspace"
@@ -34,6 +35,7 @@ let compileTimer = 0
 const main = document.querySelector("main")!
 for (const { title, blocks } of article) {
   const section = document.createElement("section")
+  section.id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-")
   section.append(createText("h2", title))
   for (const block of blocks) {
     if (typeof block === "string") section.append(createText("p", block))
@@ -45,6 +47,7 @@ for (const { title, blocks } of article) {
   }
   main.append(section)
 }
+main.before(createMenu([...main.querySelectorAll("section")]))
 void start()
 
 function createCard(program: Program) {
@@ -60,7 +63,7 @@ function createCard(program: Program) {
   const editor = document.createElement("div")
   editor.className = "program-editor"
   const code = document.createElement("pre")
-  code.textContent = original
+  showCode(code, original)
   editor.append(code)
 
   const output = document.createElement("div")
@@ -119,7 +122,7 @@ function createCard(program: Program) {
   function setText(next: string) {
     if (replace) replace(next)
     else {
-      code.textContent = next
+      showCode(code, next)
       changed(next)
     }
   }
@@ -274,6 +277,18 @@ function createButton(label: string, action: () => void) {
   button.textContent = label
   button.addEventListener("click", action)
   return button
+}
+
+/** Each line is an element of its own, which the style sheet numbers. */
+function showCode(container: HTMLElement, text: string) {
+  container.replaceChildren(
+    ...text.split("\n").map(line => {
+      const element = document.createElement("span")
+      element.className = "program-line"
+      element.textContent = line
+      return element
+    })
+  )
 }
 
 function createPre(text: string, className = "") {

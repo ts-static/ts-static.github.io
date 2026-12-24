@@ -41,12 +41,90 @@ body {
 body > header,
 main,
 body > footer {
-  width: min(46rem, 100% - 2rem);
+  width: min(47rem, 100% - 2rem);
   margin: 0 auto;
 }
 
 body > header {
   padding: 3.5rem 0 0.5rem;
+}
+
+.menu {
+  width: min(47rem, 100% - 2rem);
+  margin: 1rem auto 0;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.menu summary {
+  width: fit-content;
+  padding: 0.5rem 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.menu ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu a {
+  padding: 0.4rem 0.75rem;
+  display: block;
+  border-left: 2px solid var(--border);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.menu a:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.menu a[aria-current] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* The same width as in menu.ts. */
+@media (min-width: 1040px) {
+  body {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 47rem);
+    column-gap: 3rem;
+    justify-content: center;
+  }
+
+  body > header,
+  main,
+  body > footer {
+    width: auto;
+    margin: 0;
+    grid-column: 2;
+  }
+
+  .menu {
+    position: sticky;
+    top: 0;
+    width: auto;
+    max-height: 100vh;
+    margin: 0;
+    padding: 4rem 0 2rem;
+    overflow-y: auto;
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    align-self: start;
+  }
+
+  .menu summary {
+    display: none;
+  }
+}
+
+section {
+  scroll-margin-top: 1.5rem;
 }
 
 h1 {
@@ -94,8 +172,25 @@ p code {
 }
 
 .program-editor > pre {
+  --line-number-width: 3ch;
   padding-top: 14px;
   padding-bottom: 14px;
+  padding-left: calc(var(--line-number-width) + var(--code-inset));
+  counter-reset: line;
+}
+
+.program-line {
+  position: relative;
+  min-height: 21px;
+  display: block;
+  counter-increment: line;
+}
+
+.program-line::before {
+  position: absolute;
+  right: calc(100% + var(--code-inset));
+  color: var(--muted);
+  content: counter(line);
 }
 
 .program-editor {

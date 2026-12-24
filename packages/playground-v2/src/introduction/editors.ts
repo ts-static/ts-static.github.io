@@ -106,14 +106,17 @@ function createEditor(container: HTMLElement, model: monaco.editor.ITextModel) {
     guides: { indentation: false },
     lineDecorationsWidth: parseFloat(getComputedStyle(container).getPropertyValue("--code-inset")),
     lineHeight: parseFloat(lineHeight),
-    lineNumbers: "off",
+    lineNumbers: "on",
+    // The same as --line-number-width in the style sheet.
+    lineNumbersMinChars: 3,
     minimap: { enabled: false },
     model,
     overviewRulerLanes: 0,
     padding: { top: parseFloat(paddingTop), bottom: parseFloat(paddingTop) },
     renderLineHighlight: "none",
     // The editor is as high as its program, so that only the page scrolls.
-    scrollbar: { vertical: "hidden", alwaysConsumeMouseWheel: false },
+    scrollbar: { vertical: "hidden", verticalScrollbarSize: 0, alwaysConsumeMouseWheel: false },
+    scrollBeyondLastColumn: 0,
     scrollBeyondLastLine: false,
     "semanticHighlighting.enabled": true,
     // Otherwise, somebody who moves through the page with the Tab key can't leave the first editor.
@@ -138,7 +141,12 @@ function defineTheme() {
     base: dark.matches ? "vs-dark" : "vs",
     inherit: true,
     rules: [],
-    colors: { "editor.background": dark.matches ? "#1e1e1e" : "#fafafa" },
+    colors: {
+      "editor.background": dark.matches ? "#1e1e1e" : "#fafafa",
+      "editorLineNumber.foreground": dark.matches ? "#b7b7b7" : "#5f6368",
+      // Otherwise, line 1 stands out in every editor that nobody has clicked.
+      "editorLineNumber.activeForeground": dark.matches ? "#b7b7b7" : "#5f6368",
+    },
   })
   monaco.editor.setTheme("introduction")
 }
