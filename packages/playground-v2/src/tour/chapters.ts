@@ -1,0 +1,156 @@
+import examples from "./examples.json" with { type: "json" }
+import { harderPrograms, programs } from "./programs.ts"
+
+/** A change to the example that the reader can apply with one click. */
+export type Step = {
+  label: string
+  explanation: string
+  /** Each `find` must occur exactly once in the example. */
+  edits: readonly { find: string; replace: string }[]
+  /** What the compiler must report, or else the lines that Node.js must print. Checked by `scripts/test-tour.mjs`. */
+  expected: { error: string } | { output: readonly string[] }
+}
+
+export type Chapter = {
+  id: string
+  title: string
+  /** The name of the test in the ts-static repository that holds the program. */
+  example: string
+  /** Paragraphs. Text between backticks is code. */
+  introduction: readonly string[]
+  steps: readonly Step[]
+  output: readonly string[]
+}
+
+const square = `    | { kind: "square"; side: double };`
+const triangle = `    | { kind: "square"; side: double }\n    | { kind: "triangle"; base: double; height: double };`
+const only = "    ([only]: [double]) => `a list with only ${only}`,\n"
+const list = "    (list: double[]) => `a list of ${list.length} numbers`,\n"
+
+const basics: readonly Chapter[] = [
+  {
+    id: "conversions",
+    title: "Values match their types",
+    example: "staticTourConversions",
+    introduction: [
+      "A value that is converted to another type keeps only what that type declares. So `user` has no password, neither in its type nor at runtime.",
+      "This also reaches inside lists, and applies to what functions return: `register` calls `create`, but returns only a name.",
+      "Under Emit, you can see the conversions that the compiler adds.",
+    ],
+    steps: [
+      {
+        label: "Spread the user",
+        explanation: "The password stays hidden. In TypeScript, `user` would still contain `\"secret\"`, and the spread would reveal it.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace: 'console.log(user);\n\nconst row = { password: "hidden", ...user };\nconsole.log(row);',
+          },
+        ],
+        expected: {
+          output: ["{ name: 'Ada' }", "{ password: 'hidden', name: 'Ada' }", "[ { name: 'Ada' }, { name: 'Bob' } ]", "{ name: 'Cleo' }"],
+        },
+      },
+      {
+        label: "Ask for the password again",
+        explanation:
+          "The type says that there may be a number, and there is nothing. In TypeScript, this compiles too, but `member.password` would be the text `\"secret\"`.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace: "console.log(user);\n\nconst member: { name: string; password?: double } = user;\nconsole.log(member);",
+          },
+        ],
+        expected: {
+          output: ["{ name: 'Ada' }", "{ name: 'Ada' }", "[ { name: 'Ada' }, { name: 'Bob' } ]", "{ name: 'Cleo' }"],
+        },
+      },
+      {
+        label: "Declare the password",
+        explanation: "Now `User` mentions the password, so it is kept. Nothing would be dropped, so the conversions disappear from Emit.",
+        edits: [{ find: "type User = { name: string }", replace: "type User = { name: string; password: string }" }],
+        expected: {
+          output: [
+            "{ name: 'Ada', password: 'secret' }",
+            "[",
+            "  { name: 'Ada', password: 'secret' },",
+            "  { name: 'Bob', password: '1234' }",
+            "]",
+            "{ name: 'Cleo', password: 'changeme' }",
+          ],
+        },
+      },
+    ],
+    output: ["{ name: 'Ada' }", "[ { name: 'Ada' }, { name: 'Bob' } ]", "{ name: 'Cleo' }"],
+  },
+  {
+    id: "match",
+    title: "Choose with match",
+    example: "staticTourMatch",
+    introduction: [
+      "`match` calls the first handler whose parameter fits the value, and returns its result.",
+      "In `area`, a handler picks a shape by the property it names. In `describe`, it picks values by their type, and the last handler takes whatever is left.",
+      "Every possible value needs a handler, so a program that forgets one doesn't compile.",
+    ],
+    steps: [
+      {
+        label: "Add a triangle",
+        explanation: "The compiler names the shape that no handler covers.",
+        edits: [{ find: square, replace: triangle }],
+        expected: { error: "No handler of this 'match' covers type '{ kind: \"triangle\"; base: double; height: double; }'." },
+      },
+      {
+        label: "Handle the triangle",
+        explanation: "With a third handler, the program compiles again.",
+        edits: [
+          { find: square, replace: triangle },
+          { find: "    ({ side }) => side * side);", replace: "    ({ side }) => side * side,\n    ({ base, height }) => base * height / 2.0);" },
+          {
+            find: `console.log(area({ kind: "square", side: 3.0 }));`,
+            replace: `console.log(area({ kind: "square", side: 3.0 }));\nconsole.log(area({ kind: "triangle", base: 4.0, height: 3.0 }));`,
+          },
+        ],
+        expected: {
+          output: ["12.56", "9", "6", 'the text "hello"', "a list with only 1.5", "a list of 3 numbers", "the number 0.5"],
+        },
+      },
+      {
+        label: "Swap the list handlers",
+        explanation: "Order matters. The first handler now takes every list, so the one for a single number can never be reached.",
+        edits: [{ find: only + list, replace: list + only }],
+        expected: {
+          error:
+            "This handler can never be reached, because the value has type 'double' here, which never fits type '[double]'.",
+        },
+      },
+    ],
+    output: ["12.56", "9", 'the text "hello"', "a list with only 1.5", "a list of 3 numbers", "the number 0.5"],
+  },
+]
+
+/** The parts of the tour, in the order in which it shows them. */
+export const parts: readonly { title: string; chapters: readonly Chapter[] }[] = [
+  { title: "The language", chapters: basics },
+  { title: "Programs", chapters: programs },
+  { title: "Harder programs", chapters: harderPrograms },
+]
+
+export const chapters: readonly Chapter[] = parts.flatMap(part => part.chapters)
+
+export function exampleText(chapter: Pick<Chapter, "example">): string {
+  const text: string | undefined = (examples as Record<string, string>)[chapter.example]
+  if (text === undefined) throw new Error(`The example ${chapter.example} is missing. Run "pnpm compiler".`)
+  return text
+}
+
+export function applyStep(chapter: Pick<Chapter, "example">, step: Step): string {
+  let text = exampleText(chapter)
+  for (const { find, replace } of step.edits) {
+    const parts = text.split(find)
+    if (parts.length !== 2) {
+      throw new Error(`"${step.label}" expects this once in ${chapter.example}, not ${parts.length - 1} times:\n${find}`)
+    }
+    text = parts.join(replace)
+  }
+  return text
+}

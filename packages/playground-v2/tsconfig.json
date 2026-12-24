@@ -6,6 +6,7 @@
     "lib": ["DOM", "ES2022"],
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "paths": {
       "monaco-editor-core": ["./node_modules/monaco-editor/esm/vs/editor/editor.api.d.ts"]

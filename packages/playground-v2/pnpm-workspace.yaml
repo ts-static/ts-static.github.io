@@ -1,0 +1,18 @@
+# Makes this folder independent of the TypeScript website, whose other packages are not part of the checkout.
+# The settings are those of the website that concern the playground.
+packages:
+  - .
+
+overrides:
+  "@vscode/monaco-lsp-client>monaco-editor-core": "-"
+  dompurify@<3.4.17: ^3.4.17
+  typescript: 6.0.3
+
+patchedDependencies:
+  "@vscode/monaco-lsp-client@0.1.0": ../../patches/@vscode__monaco-lsp-client@0.1.0.patch
+  coi-serviceworker@0.1.7: ../../patches/coi-serviceworker@0.1.7.patch
+  monaco-editor@0.56.0: ../../patches/monaco-editor@0.56.0.patch
+
+allowBuilds:
+  "@vscode/monaco-lsp-client": false
+  esbuild: true

@@ -1,0 +1,106 @@
+.tour {
+  padding: 1rem 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.tour h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  line-height: 1.25;
+}
+
+.tour h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.tour p {
+  margin: 0 0 0.75rem;
+}
+
+.tour code {
+  padding: 0.05rem 0.25rem;
+  border-radius: 0.2rem;
+  background: var(--hover);
+  font: 0.85em Hack, monospace;
+}
+
+.tour-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-steps p {
+  margin: 0.3rem 0 0.9rem;
+  color: var(--muted);
+}
+
+.tour-steps .action-button,
+.tour-chapters .action-button {
+  width: 100%;
+  text-align: left;
+}
+
+.tour-chapters {
+  margin-bottom: 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.tour-chapters summary {
+  padding: 0.25rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tour-chapters .action-button {
+  margin-bottom: 0.25rem;
+}
+
+.tour-chapters .action-button[aria-current="page"] {
+  background: var(--selected);
+}
+
+.tour-reset {
+  color: var(--muted);
+}
+
+/* Parts of the TypeScript Playground that ts-static doesn't use. */
+.version-control[hidden],
+.checkbox-setting[hidden] {
+  display: none;
+}
+
+.toolbar-actions {
+  grid-template-columns: repeat(4, max-content);
+}
+
+@media not (forced-colors: active) {
+  .toolbar {
+    background: #2a5c50;
+  }
+}
+
+@media (max-width: 1000px) {
+  .workspace {
+    grid-template-columns: 18rem minmax(20rem, 1fr);
+  }
+}
+
+@media (max-width: 700px), (max-width: 900px) and (max-height: 600px) {
+  .toolbar-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .file-explorer {
+    max-height: none;
+  }
+}

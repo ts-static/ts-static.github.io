@@ -1,4 +1,5 @@
 import { context } from "esbuild"
+import { existsSync } from "node:fs"
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -19,15 +20,22 @@ const editorWorker = fileURLToPath(import.meta.resolve("monaco-editor/editor/edi
 const monacoEditorMain = fileURLToPath(import.meta.resolve("monaco-editor/editor/editor.main.js"))
 const coiServiceWorker = fileURLToPath(import.meta.resolve("coi-serviceworker/coi-serviceworker.min.js"))
 
-const indexHtml = (await readFile(resolve(packageDirectory, "src/index.html"), "utf8")).replaceAll(
-  "__PLAYGROUND_BASE__",
-  playgroundBase
-)
+if (!existsSync(resolve(packageDirectory, "compiler/manifest.json"))) {
+  console.error('The compiler is missing. Run "pnpm compiler" first.')
+  process.exit(1)
+}
+
+const readHtml = async name =>
+  (await readFile(resolve(packageDirectory, "src", name), "utf8")).replaceAll("__PLAYGROUND_BASE__", playgroundBase)
+const indexHtml = await readHtml("index.html")
+const playgroundHtml = await readHtml("playground.html")
 
 await rm(outputDirectory, { force: true, recursive: true })
 await mkdir(outputDirectory, { recursive: true })
 await Promise.all([
+  cp(resolve(packageDirectory, "compiler"), resolve(outputDirectory, "compiler"), { recursive: true }),
   writeFile(resolve(outputDirectory, "index.html"), indexHtml),
+  writeFile(resolve(outputDirectory, "playground.html"), playgroundHtml),
   cp(coiServiceWorker, resolve(outputDirectory, "coi-serviceworker.min.js")),
 ])
 
@@ -58,8 +66,11 @@ const buildContext = await context({
   entryNames: "[name]",
   entryPoints: {
     main: resolve(packageDirectory, "src/main.ts"),
+    introduction: resolve(packageDirectory, "src/introduction/page.ts"),
+    "introduction-editors": resolve(packageDirectory, "src/introduction/editors.ts"),
     "editor.worker": editorWorker,
     "strada.worker": resolve(packageDirectory, "src/strada.worker.ts"),
+    "run.worker": resolve(packageDirectory, "src/run.worker.ts"),
     "native.worker": resolve(packageDirectory, "src/native.worker.ts"),
     "tsgo-lsp.worker": resolve(packageDirectory, "src/tsgo-lsp.worker.ts"),
   },
@@ -79,12 +90,15 @@ const buildContext = await context({
 
 if (serve) {
   await buildContext.watch()
-  const server = await buildContext.serve({
-    host: "127.0.0.1",
-    port: 4173,
-    servedir: outputDirectory,
-  })
-  console.log(`TypeScript Playground v2: http://${server.host}:${server.port}`)
+  const host = "127.0.0.1"
+  const port = Number(process.env.PORT ?? 4173)
+  try {
+    await buildContext.serve({ host, port, servedir: outputDirectory })
+  } catch (error) {
+    console.error(`Could not serve on port ${port}. Is the playground already running?\n${error.message}`)
+    process.exit(1)
+  }
+  console.log(`ts-static playground: http://${host}:${port}`)
 } else {
   const result = await buildContext.rebuild()
   const compilerInputs = Object.keys(result.metafile.inputs).filter(path =>

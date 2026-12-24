@@ -4,8 +4,10 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "compiler": "node scripts/local-compiler.mjs",
     "dev": "node scripts/build.mjs --serve",
     "test": "node scripts/test-ata.mjs && node scripts/smoke-test.mjs",
+    "test:tour": "node scripts/test-tour.mjs",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit && node node_modules/typescript/bin/tsc -p tsconfig.test.json"
   },
   "dependencies": {

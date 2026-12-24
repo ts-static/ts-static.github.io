@@ -1,3 +1,4 @@
+import { loadLocalCompilerDistribution } from "./local-distribution"
 import type { Diagnostic as CompilerDiagnostic } from "@typescript/typescript/sync"
 import { downloadCompilerAsset, fetchCompilerResource, readResponseBytes } from "./compiler-assets"
 import { ensureCrossOriginIsolation, retryStartup } from "./isolation"
@@ -35,10 +36,14 @@ import { resolveSymlinks, validateProjectSymlinks, type Symlinks } from "./symli
 import { isSourceLanguage, languageForFile, sourceLanguages } from "./editor-languages"
 import { StradaBackend } from "./strada"
 import { NativeBackend } from "./native"
+import type { RunMessage, RunRequest } from "./run.worker"
 import { PackageTypeAcquirer, stradaDiscovery, type AcquisitionResult, type DiscoverDependencies } from "./ata"
 import { acquisitionOptions } from "./ata/config"
 import { monaco, registerPlaygroundLanguages, startTsgoLsp, type TsgoLspController } from "./tsgo-lsp"
 import "./styles.css"
+import { chapters, exampleText } from "./tour/chapters"
+import { showTour } from "./tour/panel"
+import "./tour/tour.css"
 
 type Diagnostic = Omit<CompilerDiagnostic, "fileName"> & { fileName?: string }
 
@@ -86,6 +91,8 @@ type ProjectState = {
   useDefaults?: boolean
   symlinks?: Symlinks
   legacyQuery?: string
+  /** The open chapter of the tour. */
+  chapter?: string
 }
 
 type VersionedProjectState = ProjectState & {
@@ -141,7 +148,8 @@ const pendingReloadKey = "ts7-playground-pending-reload"
 const projectHashPrefix = "#code/v2/"
 const legacyCodeHashPrefix = "#code/"
 const projectStateVersion = 2
-const selectedCompiler = new URLSearchParams(location.search).get("ts")
+// ts-static has only the compiler that is served with the page.
+const selectedCompiler = null as string | null
 const useNativeCompiler = isNativeCompilerVersion(selectedCompiler)
 const defaultFiles: ProjectFile[] = [
   {
@@ -149,14 +157,9 @@ const defaultFiles: ProjectFile[] = [
     language: "json",
     text: `{
   "compilerOptions": {
-    "module": "nodenext",
-    "target": "esnext",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "moduleDetection": "force",
-    "declaration": true,
-    "skipLibCheck": true
+    "static": true,
+    "module": "esnext",
+    "target": "esnext"
   },
   "include": ["./src/**/*"]
 }
@@ -165,11 +168,7 @@ const defaultFiles: ProjectFile[] = [
   {
     path: entryFileName,
     language: "typescript",
-    text: `const message: string = "Hello, TypeScript Playground v2!"
-//    ^?
-
-console.log(message)
-`,
+    text: exampleText(chapters[0]),
   },
 ]
 
@@ -423,6 +422,7 @@ window.addEventListener("resize", () => {
 updateResponsiveEditorOptions()
 mobileLayout.addEventListener("change", updateResponsiveEditorOptions)
 
+const tour = showTour(getElement("tour"), initialState.chapter, loadExample)
 renderFileList()
 restoreProjectSelection(initialState)
 updateActiveFile()
@@ -507,7 +507,7 @@ function loadLayoutState(): LayoutState {
   const defaults: LayoutState = {
     emitVisible: true,
     filesVisible: true,
-    filesWidth: 208,
+    filesWidth: 340,
     outputVisible: true,
     outputWidth: 440,
     runVisible: true,
@@ -529,12 +529,12 @@ function loadLayoutState(): LayoutState {
 
 function defaultPlaygroundSettings(): PlaygroundSettings {
   return {
-    automaticTypeAcquisition: true,
+    automaticTypeAcquisition: false,
     fontLigatures: true,
     fontSize: 14,
     minimap: false,
     saveToUrl: true,
-    tabSize: 2,
+    tabSize: 4,
     theme: "system",
     wordWrap: false,
   }
@@ -553,7 +553,7 @@ function loadPlaygroundSettings() {
       fontSize: [12, 14, 16, 18, 20].includes(stored.fontSize) ? stored.fontSize : defaults.fontSize,
       minimap: typeof stored.minimap === "boolean" ? stored.minimap : defaults.minimap,
       saveToUrl: typeof stored.saveToUrl === "boolean" ? stored.saveToUrl : defaults.saveToUrl,
-      tabSize: stored.tabSize === 4 ? 4 : defaults.tabSize,
+      tabSize: stored.tabSize === 2 ? 2 : defaults.tabSize,
       theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : defaults.theme,
       wordWrap: typeof stored.wordWrap === "boolean" ? stored.wordWrap : defaults.wordWrap,
     } satisfies PlaygroundSettings
@@ -937,12 +937,11 @@ textInputDialog.addEventListener("cancel", event => {
   finishTextInput(null)
 })
 
-void initializeVersionSelector()
 void (useNativeCompiler ? initializeNativeCompiler() : initializeStradaCompiler(selectedCompiler!))
 
 async function initializeNativeCompiler() {
   try {
-    setLoadingIndeterminate("Preparing TypeScript...", "")
+    setLoadingIndeterminate("Preparing the compiler...", "")
     await ensureCrossOriginIsolation()
     if (isDefaultNativeCompilerVersion(selectedCompiler)) compilerVersionLabel.textContent = "Default"
     else if (normalizeRequestedVersion(selectedCompiler!) === "next") compilerVersionLabel.textContent = "Nightly"
@@ -951,16 +950,16 @@ async function initializeNativeCompiler() {
     compilerVersionLabel.textContent =
       compilerVersionMenu.querySelector('[aria-checked="true"]')?.textContent ?? distribution.version
     await confirmLargeDownloadIfNeeded()
-    setLoadingProgress(0, "Downloading TypeScript...", "")
+    setLoadingProgress(0, "Downloading the compiler...", "")
     const [wasmBytes, libFiles, configSchemaBytes] = await Promise.all([
       downloadAsset("wasm", distribution.wasm),
       downloadLibraries(distribution),
       downloadAsset("schema", distribution.schema),
     ])
 
-    setLoadingIndeterminate("Starting TypeScript...", "")
+    setLoadingIndeterminate("Starting the compiler...", "")
     const module = await WebAssembly.compile(wasmBytes)
-    setLoadingProgress(78, "Starting TypeScript...", "")
+    setLoadingProgress(78, "Starting the compiler...", "")
     const configSchema = JSON.parse(new TextDecoder().decode(configSchemaBytes))
     registerConfigSchema(configSchema)
     const optionProperties =
@@ -996,7 +995,7 @@ async function initializeNativeCompiler() {
 
 async function initializeStradaCompiler(requestedVersion: string) {
   try {
-    setLoadingIndeterminate("Loading TypeScript...", "")
+    setLoadingIndeterminate("Loading the compiler...", "")
     const version = await resolveStradaVersion(requestedVersion)
     let mirroredVersions: string[] = []
     try {
@@ -1006,15 +1005,15 @@ async function initializeStradaCompiler(requestedVersion: string) {
     }
     const baseUrl = legacyCompilerBaseUrl(version, mirroredVersions)
     const compilerUrl = new URL("typescript.js", baseUrl)
-    setLoadingIndeterminate("Downloading TypeScript...", "")
+    setLoadingIndeterminate("Downloading the compiler...", "")
     const compilerSource = new TextDecoder().decode(
       await fetchCompilerResource(compilerUrl, response =>
         readResponseBytes(response, length =>
-          setLoadingIndeterminate("Downloading TypeScript...", `${formatBytes(length)} received`)
+          setLoadingIndeterminate("Downloading the compiler...", `${formatBytes(length)} received`)
         )
       )
     )
-    setLoadingIndeterminate("Starting TypeScript...", "")
+    setLoadingIndeterminate("Starting the compiler...", "")
     // The TypeScript package and custom compiler CDN are published by trusted maintainers.
     // Evaluating the selected compiler is intentional; this is not user project code.
     const classicTS = new Function(`${compilerSource}\nreturn ts;`)()
@@ -1047,7 +1046,7 @@ async function initializeStradaCompiler(requestedVersion: string) {
       onProgress(progress) {
         if (compilerReady || compilerFailure) return
         if (progress.phase === "initializing") {
-          setLoadingIndeterminate("Starting TypeScript...", "")
+          setLoadingIndeterminate("Starting the compiler...", "")
         } else {
           setLoadingProgress(
             progress.total ? (progress.completed / progress.total) * 100 : 0,
@@ -1106,7 +1105,7 @@ function startLanguageServer(module: WebAssembly.Module, libraries: Record<strin
           "initializing LSP": 98,
           ready: 100,
         }[nextStatus]
-        setLoadingProgress(progress, "Starting TypeScript...", "")
+        setLoadingProgress(progress, "Starting the compiler...", "")
         renderStatus()
       },
     })
@@ -1894,7 +1893,7 @@ function applyEditorLocation(location: EditorLocation) {
 }
 
 function getCompilerDistribution() {
-  compilerDistributionPromise ??= resolveNativeCompilerVersion().then(loadPublishedCompilerDistribution)
+  compilerDistributionPromise ??= loadLocalCompilerDistribution()
   return compilerDistributionPromise
 }
 
@@ -1947,7 +1946,7 @@ async function downloadAsset(name: string, url: URL): Promise<Uint8Array<ArrayBu
     },
     onRetry() {
       downloadedAssets.delete(name)
-      setLoadingIndeterminate("Retrying TypeScript download...", "")
+      setLoadingIndeterminate("Retrying the download...", "")
     },
     onProgress(length) {
       downloadedAssets.set(name, length)
@@ -1965,7 +1964,7 @@ async function confirmLargeDownloadIfNeeded() {
   if (downloadWarningSuppressed() || (await compilerAssetsAreCached())) return
 
   if (!nativeDistribution) throw new Error("Compiler distribution is not loaded")
-  getElement("download-consent-title").textContent = `Download TypeScript ${nativeDistribution.version}?`
+  getElement("download-consent-title").textContent = "Download the ts-static compiler?"
   downloadSize.textContent = `${Math.ceil(nativeDistribution.estimatedDownloadBytes / (1024 * 1024))} MiB`
   rememberDownloadConsent.checked = true
   loadingAnimation.hidden = true
@@ -2039,7 +2038,7 @@ function updateDownloadProgress() {
   const loadingFromNetwork = [...cachedAssets.values()].some(cached => !cached)
   setLoadingProgress(
     Math.min(70, (downloadedBytes / totalBytes) * 70),
-    loadingFromNetwork ? "Downloading TypeScript..." : "Loading cached TypeScript...",
+    loadingFromNetwork ? "Downloading the compiler..." : "Loading the compiler...",
     `${Math.min(100, Math.round((downloadedBytes / totalBytes) * 100))}% loaded`
   )
 }
@@ -2085,6 +2084,8 @@ async function compileNativeProject() {
     emittedFiles = new Map(Object.entries(result.outputFiles))
     runButton.disabled = ![...emittedFiles.keys()].some(fileName => fileName.endsWith(".js"))
     void renderEmittedFiles()
+    programHasErrors = diagnostics.some(diagnostic => diagnostic.category === DiagnosticCategory.Error)
+    runProject()
     typeQueries.clear()
     for (const [fileName, queries] of Object.entries(result.typeQueries)) {
       typeQueries.set(monaco.Uri.file(fileName).toString(), queries)
@@ -2361,102 +2362,53 @@ function renderEmitError(message: string) {
   emitOutput.replaceChildren(createText("p", message, "empty-message"))
 }
 
-function runProject() {
-  const logs: RuntimeLog[] = []
-  const javascriptFiles = new Map([...emittedFiles].filter(([fileName]) => fileName.endsWith(".js")))
-  const entryFile =
-    [...javascriptFiles.keys()].find(fileName => fileName.endsWith("/index.js")) ?? javascriptFiles.keys().next().value
+let programHasErrors = false
+let runWorker: Worker | undefined
+let runTimer = 0
 
-  if (!entryFile) {
+/** Runs the program in a worker, so that one that doesn't end can be stopped. */
+function runProject() {
+  runWorker?.terminate()
+  window.clearTimeout(runTimer)
+  if (programHasErrors) {
+    renderRunLogs([], "Fix the problems to run the program.")
+    return
+  }
+  const files = new Map([...emittedFiles].filter(([fileName]) => /\.m?js$/.test(fileName)))
+  const names = [...files.keys()]
+  const entry = names.find(name => name.endsWith("/index.js")) ?? names.find(name => name.endsWith(".js"))
+  if (!entry) {
     renderRunLogs([{ level: "error", text: "No JavaScript entry file was emitted." }])
     return
   }
-  if ([...javascriptFiles.values()].some(code => /^\s*(?:export|import)\b/m.test(code))) {
-    renderRunLogs([
-      {
-        level: "error",
-        text: 'Run supports CommonJS output. Set compilerOptions.module to "CommonJS" in tsconfig.json.',
-      },
-    ])
-    return
-  }
 
-  try {
-    executeCommonJs(entryFile, javascriptFiles, createRuntimeConsole(logs))
-  } catch (error) {
-    logs.push({
-      level: "error",
-      text: error instanceof Error ? error.stack ?? error.message : String(error),
-    })
+  const logs: RuntimeLog[] = []
+  const worker = new Worker(new URL("./run.worker.js", import.meta.url), { type: "module" })
+  runWorker = worker
+  const finish = () => {
+    window.clearTimeout(runTimer)
+    worker.terminate()
+    renderRunLogs(logs, "The program printed nothing.")
   }
-  renderRunLogs(logs)
-  runLog.scrollIntoView({ block: "nearest" })
+  runTimer = window.setTimeout(() => {
+    logs.push({ level: "error", text: "Stopped, because the program ran for more than 5 seconds." })
+    finish()
+  }, 5000)
+  worker.addEventListener("message", (event: MessageEvent<RunMessage>) => {
+    if (event.data.done) finish()
+    else logs.push(event.data.log)
+  })
+  worker.addEventListener("error", event => {
+    logs.push({ level: "error", text: event.message || "The program could not be started." })
+    finish()
+  })
+  worker.postMessage({ entry, files } satisfies RunRequest)
 }
 
-function executeCommonJs(entryFile: string, files: ReadonlyMap<string, string>, runtimeConsole: Console) {
-  const cache = new Map<string, { exports: any }>()
-
-  const load = (fileName: string): any => {
-    const cached = cache.get(fileName)
-    if (cached) return cached.exports
-    const code = files.get(fileName)
-    if (code === undefined) throw new Error(`Cannot find emitted module ${fileName}`)
-
-    const module = { exports: {} as any }
-    cache.set(fileName, module)
-    const require = (specifier: string) => {
-      if (specifier === "reflect-metadata") return {}
-      if (!specifier.startsWith(".")) {
-        throw new Error(`Run cannot load package import "${specifier}".`)
-      }
-      const resolved = new URL(specifier, `file://${fileName}`).pathname
-      const candidates = [resolved, `${resolved}.js`, `${resolved}/index.js`]
-      const target = candidates.find(candidate => files.has(candidate))
-      if (!target) throw new Error(`Cannot resolve "${specifier}" from ${fileName}`)
-      return load(target)
-    }
-    const directory = fileName.slice(0, fileName.lastIndexOf("/")) || "/"
-    const evaluate = new Function("exports", "require", "module", "__filename", "__dirname", "console", code)
-    evaluate(module.exports, require, module, fileName, directory, runtimeConsole)
-    return module.exports
-  }
-
-  load(entryFile)
-}
-
-function createRuntimeConsole(logs: RuntimeLog[]) {
-  const runtimeConsole = Object.create(console) as Console
-  for (const level of ["debug", "error", "info", "log", "warn"] as const) {
-    runtimeConsole[level] = (...values: any[]) => {
-      logs.push({ level, text: values.map(formatRuntimeValue).join(" ") })
-      renderRunLogs(logs)
-      console[level](...values)
-    }
-  }
-  runtimeConsole.clear = () => {
-    logs.splice(0)
-    renderRunLogs(logs)
-  }
-  return runtimeConsole
-}
-
-function formatRuntimeValue(value: unknown): string {
-  if (typeof value === "string") return value
-  if (typeof value === "bigint") return `${value}n`
-  if (typeof value === "symbol") return String(value)
-  if (value instanceof Error) return value.stack ?? value.message
-  try {
-    const json = JSON.stringify(value, undefined, 2)
-    return json ?? String(value)
-  } catch {
-    return String(value)
-  }
-}
-
-function renderRunLogs(logs: readonly RuntimeLog[]) {
+function renderRunLogs(logs: readonly RuntimeLog[], emptyMessage = "No output.") {
   runLog.replaceChildren()
   if (logs.length === 0) {
-    runLog.appendChild(createText("p", "Run the project to see console output.", "empty-message"))
+    runLog.appendChild(createText("p", emptyMessage, "empty-message"))
     return
   }
   for (const log of logs) {
@@ -2642,11 +2594,11 @@ function renderStatus() {
     return
   }
   if (!compilerReady) {
-    loadingMessage.textContent = "Loading TypeScript..."
+    loadingMessage.textContent = "Loading the compiler..."
     return
   }
   if (!lspReady) {
-    loadingMessage.textContent = "Starting TypeScript..."
+    loadingMessage.textContent = "Starting the compiler..."
     return
   }
 
@@ -2669,6 +2621,31 @@ function registerProjectModel(model: monaco.editor.ITextModel) {
       void compileActiveProject?.()
     }, 220)
   })
+}
+
+/** Replaces the program with one of the tour, as a change that can be undone. `reset` also restores the settings. */
+function loadExample(text: string, reset: boolean) {
+  for (const [fileName, content] of [
+    [entryFileName, text],
+    ...(reset || !projectModels.has(configFileName) ? [[configFileName, defaultFiles[0].text]] : []),
+  ]) {
+    const model = projectModels.get(fileName)
+    if (model) {
+      if (model.getValue() === content) continue
+      model.pushStackElement()
+      model.pushEditOperations([], [{ range: model.getFullModelRange(), text: content }], () => null)
+      model.pushStackElement()
+    } else {
+      const created = monaco.editor.createModel(content, languageForFile(fileName), monaco.Uri.parse(`file://${fileName}`))
+      projectModels.set(fileName, created)
+      registerProjectModel(created)
+      refreshCompilerOverrides()
+      synchronizeLinkedProjectFiles()
+      renderFileList()
+      void compileActiveProject?.()
+    }
+  }
+  navigateToModel(entryFileName)
 }
 
 function createNewFile() {
@@ -2818,7 +2795,7 @@ async function clearProject() {
   const confirmed = await requestConfirmation({
     confirmLabel: "Clear project",
     danger: true,
-    message: "Remove all project files and start with an empty index.ts? The selected compiler version will be kept.",
+    message: "Remove all project files and start with an empty index.ts?",
     title: "Clear project",
   })
   if (!confirmed) return
@@ -2828,6 +2805,7 @@ async function clearProject() {
       [configFileName]: createLegacyConfig("ts"),
       [entryFileName]: "",
     },
+    chapter: tour.chapterId(),
   }
   try {
     localStorage.setItem(storageKey, serializeProjectState(state))
@@ -2916,6 +2894,7 @@ function serializeProjectState(state: ProjectState) {
     version: projectStateVersion,
     symlinks: state.symlinks,
     legacyQuery: state.legacyQuery,
+    chapter: state.chapter,
   }
   return JSON.stringify(versioned)
 }
@@ -2936,6 +2915,7 @@ function normalizeProjectState(value: unknown): ProjectState {
     version?: unknown
     symlinks?: unknown
     legacyQuery?: unknown
+    chapter?: unknown
   }
   if (candidate.version !== undefined && candidate.version !== projectStateVersion) {
     console.warn(`Ignoring unsupported playground project version: ${String(candidate.version)}`)
@@ -2999,6 +2979,7 @@ function normalizeProjectState(value: unknown): ProjectState {
     useDefaults: false,
     symlinks,
     legacyQuery: typeof candidate.legacyQuery === "string" ? candidate.legacyQuery : undefined,
+    chapter: typeof candidate.chapter === "string" ? candidate.chapter : undefined,
   }
 }
 
@@ -3159,6 +3140,7 @@ function currentProjectState(): ProjectState {
     files: Object.fromEntries([...projectModels].map(([fileName, model]) => [fileName, model.getValue()])),
     symlinks: Object.keys(projectSymlinks).length ? projectSymlinks : undefined,
     legacyQuery,
+    chapter: tour.chapterId(),
     selection: selection
       ? {
           positionColumn: selection.positionColumn,

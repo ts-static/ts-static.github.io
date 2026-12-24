@@ -1,18 +1,94 @@
-# Playground v2
+# ts-static playground
 
-The application served at `/play/v2/`.
+A tour of ts-static, with programs that you can change and run in the browser. The compiler runs in the browser too, so no server is involved except for the files.
 
-Run the normal repository bootstrap first. From the repository root:
+It is the TypeScript Playground v2 with the ts-static compiler, on the branch `ts-static`. The remote `upstream` is the original.
+
+## Requirements
+
+- Node.js 24 or later
+- Go 1.27 or later, to build the compiler
+- The ts-static repository, on its branch `ts-static`, in the folder `TypeScript` next to this repository. If it is elsewhere, set `TS_STATIC_REPO` to its path.
+- pnpm 12. Without installing it, write `npx pnpm@12` instead of `pnpm` below.
+- A current browser. It was tested in Chrome.
+
+## Setting it up
+
+Once, in the ts-static repository:
 
 ```sh
-pnpm --filter @typescript/playground-v2 dev
-pnpm --filter @typescript/playground-v2 typecheck
-pnpm --filter @typescript/playground-v2 test
-pnpm --filter @typescript/playground-v2 build
+npm ci
 ```
 
-Compiler code is fetched at runtime, never bundled.
-Installed compiler packages are development dependencies for types and tests,
-not the default runtime version.
+Then, in `packages/playground-v2` of this repository, not in its root:
 
-See [package type acquisition](src/ata/README.md) for its API and limitations.
+```sh
+pnpm install
+pnpm compiler
+```
+
+The second command builds the compiler and copies it and the tour's examples here. The first build takes about a minute, later ones a few seconds.
+
+## Running it
+
+In `packages/playground-v2`:
+
+```sh
+pnpm dev
+```
+
+Open <http://127.0.0.1:4173>. Press Ctrl+C in the terminal to stop the server.
+
+There are two pages:
+
+- **The introduction**, <http://127.0.0.1:4173>, is the start page: a text with short programs in it, each with its own editor and output.
+- **The playground**, <http://127.0.0.1:4173/playground.html>, has one large editor and the tour beside it. On the first visit, it asks before it loads the compiler.
+
+To use another port, set `PORT`, as in `PORT=4174 pnpm dev`. Only one server can run in this folder, because each replaces the files in `dist`.
+
+## After a change
+
+| Changed | What to do |
+| --- | --- |
+| The compiler, its library or an example | Stop the server, run `pnpm compiler`, and start it again |
+| `src/index.html` (the introduction) or `src/playground.html` | Restart the server |
+| Other files in `src` | Reload the page |
+
+The compiler is built from the files as they are, including changes that aren't committed.
+
+If the compiler is already built, `node scripts/local-compiler.mjs --no-build` only copies it.
+
+## Testing
+
+| Command | What it checks |
+| --- | --- |
+| `pnpm test:tour` | Compiles and runs every program of the tour and the introduction, and compares the result with what the text says |
+| `node node_modules/typescript/bin/tsc --noEmit` | The types of the app |
+| `pnpm test` | The original tests |
+
+The script `typecheck` also checks the original tests. It needs a full checkout of the website, and fails in a partial one.
+
+## If something goes wrong
+
+- **`pnpm install` fails with `ERR_PNPM_UNUSED_PATCH`:** it was run in the root of the repository. Run it in `packages/playground-v2`.
+- **"The compiler is missing":** run `pnpm compiler`.
+- **"Could not serve on port 4173":** the playground is probably running in another terminal.
+- **The page shows an old program:** the browser keeps your changes. "Restore the example" brings back the one of the chapter.
+
+## Adding a chapter
+
+1. Add its program to the ts-static repository as a test, `tsc/testdata/tests/cases/static/staticTour<Name>.ts`. The programs in its folder `docs/ts-static/examples` already are tests, `staticProgram<Name>.ts`. Comments at the start, followed by an empty line, are left out in the playground.
+2. Describe it in `src/tour/chapters.ts`, or in `src/tour/programs.ts` for a larger program, with the changes that readers can apply and what each one leads to.
+3. Run `compiler` and `test:tour`.
+
+## Changing the introduction
+
+Its text and programs are in `src/introduction/article.ts`. The programs are tests as well, `staticIntro<Name>.ts`. All of them are compiled as one project, in which each is a module of its own.
+
+## What differs from the original
+
+- `src/tour/` is the tour, `src/introduction/` is the introduction, `src/run.worker.ts` runs programs, and `src/local-distribution.ts` loads the compiler.
+- Programs are ES modules. They run by themselves when they have no errors, and are stopped after 5 seconds. Files that import each other in a circle can't run.
+- The folder has its own `pnpm-workspace.yaml` and lockfile, so it doesn't need the rest of the website.
+- The menu of compiler versions and the types of npm packages are switched off.
+- `pnpm build` still writes its result into the TypeScript website, as in the original. There is no build for hosting the playground yet.

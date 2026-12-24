@@ -91,3 +91,6 @@ packages/typescriptlang-org/static/v2/
 !**/.vscode/extensions.json
 
 *.tsbuildinfo
+
+# The compiler, copied by scripts/local-compiler.mjs
+packages/playground-v2/compiler/
