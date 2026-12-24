@@ -133,6 +133,56 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
           },
         ],
       },
+      "A type can also describe a part of a text. `${double}px` is any number followed by `px`, and the compiler writes the test for it.",
+      {
+        example: "staticIntroMatchTemplates",
+        output: ["as wide as needed", "1.50px on the screen", "80% of the page", "no width: wide"],
+        steps: [
+          {
+            label: "Accept any text before %",
+            explanation: "This includes all numbers, so the handler for `${bigint}%` is never called.",
+            edits: [{ find: "(size: `${double}px`)", replace: "(size: `${string}%`)" }],
+            expected: { error: "This handler can never be reached, because the earlier handlers cover every value." },
+          },
+        ],
+      },
+      "An array pattern takes such a text apart. Each `${…}` is one part, and it arrives with its type: `post` is a `bigint`, so the program can calculate with it.",
+      {
+        example: "staticIntroMatchParts",
+        output: ["ada: post 7, next is 8", "all posts of ada", "no page: /about"],
+        steps: [
+          {
+            label: "Read one more part",
+            explanation: "The compiler knows how many parts the text has.",
+            edits: [{ find: "([user]: `/users/${string}`)", replace: "([user, post]: `/users/${string}`)" }],
+            expected: {
+              error: "This pattern reads part 2 of a text of type '`/users/${string}`', but the number of its parts is 1.",
+            },
+          },
+          {
+            label: "Take any text apart",
+            explanation: "A `string` has no parts. In JavaScript, this pattern would silently read the first character.",
+            edits: [{ find: "other => `no page: ${other}`", replace: "([other]: string) => `no page: ${other}`" }],
+            expected: {
+              error:
+                "An array pattern cannot read a text of type 'string', because it can be any string. Test the text with 'match' first, or write '[...text]' to read its characters.",
+            },
+          },
+        ],
+      },
+      "A choice such as `\"px\" | \"%\"` is a part too. A template inside another one arrives as one text, which can be passed on to a function for this type.",
+      {
+        example: "staticIntroMatchInner",
+        output: ["600", "4200"],
+        steps: [
+          {
+            label: "Allow another unit",
+            explanation: "`unit` can now be `\"em\"` as well, and `match` asks for a handler.",
+            edits: [{ find: '"px" | "%"', replace: '"px" | "%" | "em"' }],
+            expected: { error: "No handler of this 'match' covers type '\"em\"'." },
+          },
+        ],
+      },
       "One handler can take several literals. Its parameter has only these, so `direction` is never `\"enter\"`.",
       {
         example: "staticIntroMatchKeys",
