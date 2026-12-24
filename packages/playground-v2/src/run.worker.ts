@@ -8,8 +8,11 @@ const urls = new Map<string, string>()
 
 self.addEventListener("message", async (event: MessageEvent<RunRequest>) => {
   const { entry, files } = event.data
-  console.log = (...values: unknown[]) =>
-    send({ done: false, log: { level: "log", text: values.map(value => show(value, false)).join(" ") } })
+  console.log = (...values: unknown[]) => {
+    // The runtime of ts-static puts this format in front of a text, so that a `%` in it has no special meaning.
+    const printed = values.length > 1 && values[0] === "%s" ? values.slice(1) : values
+    send({ done: false, log: { level: "log", text: printed.map(value => show(value, false)).join(" ") } })
+  }
   try {
     await import(createUrl(entry, files, []))
   } catch (error) {

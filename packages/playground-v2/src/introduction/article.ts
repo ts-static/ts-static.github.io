@@ -19,6 +19,12 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             edits: [{ find: "const leg: Leg = [home,", replace: "const leg: Leg = [home, home," }],
             expected: { error: "Type '[Point, Point, { x: double; y: double; }]' is not assignable to type 'Leg'." },
           },
+          {
+            label: "Print the function",
+            explanation: "`console.log` accepts every value except functions, and objects and arrays that contain functions.",
+            edits: [{ find: "console.log(speeds);", replace: "console.log(describe);" }],
+            expected: { error: "Argument of type 'Describe' is not assignable to parameter of type 'Printable'." },
+          },
         ],
       },
       "These types are structural: only their parts count, and their names don't matter. A `Ship` can be used as a `Person`, because it has the same properties with the same types.",
