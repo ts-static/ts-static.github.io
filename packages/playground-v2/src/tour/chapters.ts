@@ -137,6 +137,28 @@ const basics: readonly Chapter[] = [
         expected: { error: "Type 'string | undefined' is not assignable to type 'string'." },
       },
       {
+        label: "Read a price",
+        explanation:
+          "The key `shipping` always has the value `5`, a `bigint`. If `get` only knows that the key is some text, it can find any price, so it gives a `double`. In TypeScript, all numbers are doubles.",
+        edits: [
+          {
+            find: "console.log(host, user);",
+            replace:
+              'console.log(host, user);\n\ntype Prices = { shipping: 5; [item: string]: double };\nconst prices: Prices = { shipping: 5, tea: 2.5 };\nconst item: string = "shipping";\nconsole.log(get(prices, "shipping"), get(prices, item));',
+          },
+        ],
+        expected: {
+          output: [
+            "connected to example.org",
+            "no host",
+            "connected to localhost",
+            "{ host: 'localhost', port: '8080', user: 'ada' }",
+            "localhost undefined",
+            "5n 5",
+          ],
+        },
+      },
+      {
         label: "Leave out one of the defaults",
         explanation:
           "Only one of the two is left out, but the type of `rest` can't say which. TypeScript would say that both are gone. A fixed key such as `host` works.",
