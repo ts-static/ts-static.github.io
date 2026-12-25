@@ -107,7 +107,26 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
           },
         ],
       },
-      "`string` and the number types are nominal as well: `double` for fractions, `bigint` for whole numbers, and `decimal` for exact decimal numbers. Later, programs will be able to declare nominal types of their own with `class`, which the compiler doesn't support yet.",
+      "`string` and the number types are nominal as well: `double` for fractions, `bigint` for whole numbers, and `decimal` for exact decimal numbers.",
+      "Programs declare nominal types of their own with `class`. Here only `Email.parse` can create an `Email`, so every `Email` contains an `@`.",
+      {
+        example: "staticIntroClass",
+        output: ["Sent to ada@example.org", "'ada' is not an email address"],
+        steps: [
+          {
+            label: "Skip the check",
+            explanation: "The constructor is private, so only functions of the class can call it.",
+            edits: [{ find: 'sendTo("ada"))', replace: 'send(new Email("ada")))' }],
+            expected: { error: "Constructor of class 'Email' is private and only accessible within the class declaration." },
+          },
+          {
+            label: "Send to an object",
+            explanation: "An object with the same members is not an `Email`.",
+            edits: [{ find: "send(email)", replace: "send({ address: text })" }],
+            expected: { error: "Argument of type '{ address: string; }' is not assignable to parameter of type 'Email'." },
+          },
+        ],
+      },
     ],
   },
   {
