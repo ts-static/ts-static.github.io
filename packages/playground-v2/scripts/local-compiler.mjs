@@ -45,7 +45,13 @@ for (const [path, source] of [
 }
 // The browser keeps the files of one version, so the version must change with the files.
 const version = createHash("sha256").update(JSON.stringify(assets)).digest("hex").slice(0, 12)
-await writeFile(resolve(output, "manifest.json"), JSON.stringify({ version, assets }))
+// The build for hosting refuses a compiler that isn't in any commit.
+const git = (...args) => spawnSync("git", args, { cwd: repository, encoding: "utf8" }).stdout.trim()
+const source = {
+  commit: git("rev-parse", "HEAD"),
+  modified: git("status", "--porcelain", "--", "tsc", "packages", ":!tsc/testdata/baselines") !== "",
+}
+await writeFile(resolve(output, "manifest.json"), JSON.stringify({ version, source, assets }))
 
 // The examples are tests of the ts-static repository. The comment at their start is about the test.
 const examples = {}

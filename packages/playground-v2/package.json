@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:pages": "node scripts/build.mjs --pages",
     "compiler": "node scripts/local-compiler.mjs",
     "dev": "node scripts/build.mjs --serve",
     "test": "node scripts/test-ata.mjs && node scripts/smoke-test.mjs",

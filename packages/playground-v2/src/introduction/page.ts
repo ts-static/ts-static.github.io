@@ -1,6 +1,8 @@
 import type { Diagnostic } from "@typescript/typescript/sync"
 import LZString from "lz-string"
 import { downloadCompilerAsset } from "../compiler-assets"
+import type { CompilerDistribution } from "../compiler-distribution"
+import { compilerIsCached, downloadWarningSuppressed, formatDownloadSize } from "../download-consent"
 import { ensureCrossOriginIsolation } from "../isolation"
 import { loadLocalCompilerDistribution } from "../local-distribution"
 import { NativeBackend } from "../native"
@@ -30,6 +32,8 @@ const cards: Card[] = []
 let editors: Editors | undefined
 let backend: NativeBackend | undefined
 let failure: string | undefined
+/** Starts the download. It is only set while the page waits for the reader to allow it. */
+let allowDownload: (() => void) | undefined
 let compileTimer = 0
 
 const main = document.querySelector("main")!
@@ -48,6 +52,10 @@ for (const { title, blocks } of article) {
   main.append(section)
 }
 main.before(createMenu([...main.querySelectorAll("section")]))
+const notice = document.createElement("div")
+notice.className = "download"
+notice.hidden = true
+document.querySelector("body > header")!.append(notice)
 void start()
 
 function createCard(program: Program) {
@@ -65,6 +73,11 @@ function createCard(program: Program) {
   const code = document.createElement("pre")
   showCode(code, original)
   editor.append(code)
+  // Until the compiler is allowed, there is no editor. Somebody who tries to change the program learns why.
+  editor.addEventListener("click", () => {
+    if (!allowDownload || output.querySelector(".download-prompt")) return
+    if (text === original) output.append(createDownloadPrompt())
+  })
 
   const output = document.createElement("div")
   output.className = "program-output"
@@ -117,7 +130,6 @@ function createCard(program: Program) {
     if (!output.childNodes.length) output.append(createText("p", "The program printed nothing."))
   }
   showOutput({ lines: [...program.output] })
-  javascript.textContent = "The compiler is still loading."
 
   function setText(next: string) {
     if (replace) replace(next)
@@ -132,9 +144,23 @@ function createCard(program: Program) {
     reset.hidden = text === original
     open.href = playgroundUrl(text)
     running.abort()
-    if (!backend) output.replaceChildren(createText("p", failure ?? "Waiting for the compiler…"))
+    if (!backend) showWaiting()
     scheduleCompile()
   }
+
+  /** Says why the program doesn't run yet. The output of the original stays, because it is still true. */
+  function showWaiting() {
+    output.querySelector(".download-prompt")?.remove()
+    if (compiled === undefined) {
+      javascript.textContent =
+        failure ??
+        (allowDownload ? "To see the JavaScript, download the compiler first." : "The compiler is still loading.")
+    }
+    if (text === original) return showOutput({ lines: [...program.output] })
+    if (allowDownload) output.replaceChildren(createDownloadPrompt())
+    else output.replaceChildren(createText("p", failure ?? "Waiting for the compiler…"))
+  }
+  showWaiting()
 
   return {
     element,
@@ -142,6 +168,7 @@ function createCard(program: Program) {
     fileName: `${projectRoot}/src/${program.example}.ts`,
     text: () => text,
     changed,
+    showWaiting,
     /** From now on, `callback` changes the text. */
     attach(callback: (text: string) => void) {
       replace = callback
@@ -185,17 +212,58 @@ async function start() {
       () => true,
       error => (console.warn("Hovers and completions are not available", error), false)
     )
-    const compiler = loadCompiler()
+    const distribution = await loadLocalCompilerDistribution()
+    // The same name as in the playground, so that the browser loads the compiler once for both.
+    const cache = await globalThis.caches
+      ?.open(`ts7-playground-assets-npm-${distribution.version}`)
+      .catch(() => undefined)
+    if (!downloadWarningSuppressed() && !(await compilerIsCached(cache, distribution))) await askForDownload(distribution)
+    const compiler = loadCompiler(distribution, cache)
     editors = (await loadEditors()).createEditors(cards)
-    const { module, libraries, distribution } = await compiler
+    const { module, libraries } = await compiler
     backend = await NativeBackend.create(module, libraries, distribution)
+    notice.remove()
     await compile()
     if (isolated) editors.startLanguageServer(module, libraries, configFileName, config)
   } catch (error) {
     console.error(error)
     failure = `The compiler could not be loaded: ${error instanceof Error ? error.message : String(error)}`
-    for (const card of cards) card.fail(failure)
+    notice.replaceChildren(createText("p", failure))
+    notice.hidden = false
+    for (const card of cards) card.showWaiting()
   }
+}
+
+/** Resolves when the reader allows the download, here or at one of the programs. */
+async function askForDownload(distribution: CompilerDistribution) {
+  await new Promise<void>(resolve => {
+    allowDownload = resolve
+    notice.replaceChildren(
+      createText(
+        "p",
+        `To change and run the programs, your browser needs the compiler: about ${formatDownloadSize(distribution)}, ` +
+          "which it keeps for later visits."
+      ),
+      createButton("Download the compiler", resolve)
+    )
+    notice.hidden = false
+    for (const card of cards) card.showWaiting()
+  })
+  allowDownload = undefined
+  const status = createText("p", "Downloading the compiler…")
+  status.setAttribute("role", "status")
+  notice.replaceChildren(status)
+  for (const card of cards) card.showWaiting()
+}
+
+function createDownloadPrompt() {
+  const prompt = document.createElement("div")
+  prompt.className = "download-prompt"
+  prompt.append(
+    createText("p", "To change and run this program, download the compiler first."),
+    createButton("Download the compiler", () => allowDownload?.())
+  )
+  return prompt
 }
 
 /** The editors are large, so they are loaded after the text is shown. */
@@ -213,10 +281,7 @@ async function loadEditors(): Promise<typeof import("./editors")> {
   return module
 }
 
-async function loadCompiler() {
-  const distribution = await loadLocalCompilerDistribution()
-  // The same name as in the playground, so that the browser loads the compiler once for both.
-  const cache = await globalThis.caches?.open(`ts7-playground-assets-npm-${distribution.version}`).catch(() => undefined)
+async function loadCompiler(distribution: CompilerDistribution, cache: Cache | undefined) {
   const load = (url: URL) =>
     downloadCompilerAsset(url, distribution.assets.get(url.href)!, {
       cache,
@@ -231,7 +296,7 @@ async function loadCompiler() {
       return [`/${name}`, new TextDecoder().decode(await load(url))] as const
     }),
   ])
-  return { module, libraries: Object.fromEntries(libraries), distribution }
+  return { module, libraries: Object.fromEntries(libraries) }
 }
 
 function scheduleCompile() {

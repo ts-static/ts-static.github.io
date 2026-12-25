@@ -41,8 +41,8 @@ Open <http://127.0.0.1:4173>. Press Ctrl+C in the terminal to stop the server.
 
 There are two pages:
 
-- **The introduction**, <http://127.0.0.1:4173>, is the start page: a text with short programs in it, each with its own editor and output.
-- **The playground**, <http://127.0.0.1:4173/playground.html>, has one large editor and the tour beside it. On the first visit, it asks before it loads the compiler.
+- **The introduction**, <http://127.0.0.1:4173>, is the start page: a text with short programs in it, each with its own editor and output. On the first visit, it asks before it loads the compiler.
+- **The playground**, <http://127.0.0.1:4173/playground.html>, has one large editor and the tour beside it. It asks as well, unless the introduction has already loaded the compiler.
 
 To use another port, set `PORT`, as in `PORT=4174 pnpm dev`. Only one server can run in this folder, because each replaces the files in `dist`.
 
@@ -68,6 +68,19 @@ If the compiler is already built, `node scripts/local-compiler.mjs --no-build` o
 
 The script `typecheck` also checks the original tests. It needs a full checkout of the website, and fails in a partial one.
 
+## Hosting it
+
+```sh
+pnpm compiler
+pnpm build:pages
+```
+
+This writes both pages to the folder `pages`, about 77 MB. Any host of static files can serve it, at any address, such as a GitHub Pages site. The host must use HTTPS. It needs no special headers, because a service worker adds those that the language server requires.
+
+The build stops if the compiler contains changes that aren't committed. To publish them anyway, run `node scripts/build.mjs --pages --allow-modified`.
+
+`tsc.wasm` has 53 MiB. Git warns about files above 50 MiB, and GitHub refuses those above 100 MiB. The size that the pages announce assumes that the host compresses the files.
+
 ## If something goes wrong
 
 - **`pnpm install` fails with `ERR_PNPM_UNUSED_PATCH`:** it was run in the root of the repository. Run it in `packages/playground-v2`.
@@ -91,4 +104,4 @@ Its text and programs are in `src/introduction/article.ts`. The programs are tes
 - Programs are ES modules. They run by themselves when they have no errors, and are stopped after 5 seconds. Files that import each other in a circle can't run.
 - The folder has its own `pnpm-workspace.yaml` and lockfile, so it doesn't need the rest of the website.
 - The menu of compiler versions and the types of npm packages are switched off.
-- `pnpm build` still writes its result into the TypeScript website, as in the original. There is no build for hosting the playground yet.
+- `pnpm build` still writes its result into the TypeScript website, as in the original. The build for hosting is `pnpm build:pages`.

@@ -1,6 +1,12 @@
 import { loadLocalCompilerDistribution } from "./local-distribution"
 import type { Diagnostic as CompilerDiagnostic } from "@typescript/typescript/sync"
 import { downloadCompilerAsset, fetchCompilerResource, readResponseBytes } from "./compiler-assets"
+import {
+  compilerIsCached,
+  downloadConsentStorageKey,
+  downloadWarningSuppressed,
+  formatDownloadSize,
+} from "./download-consent"
 import { ensureCrossOriginIsolation, retryStartup } from "./isolation"
 import {
   legacyCompilerBaseUrl,
@@ -291,7 +297,6 @@ const cachedAssets = new Map<string, boolean>()
 const assetCachePrefix = "ts7-playground-assets-"
 let assetCachePromise: Promise<Cache | undefined> | undefined
 const layoutStorageKey = "ts7-playground-layout"
-const downloadConsentStorageKey = "ts7-playground-skip-download-warning"
 const settingsStorageKey = "ts7-playground-settings"
 let compilerOverrideState: CompilerOverrideState
 let playgroundSettings = loadPlaygroundSettings()
@@ -1961,11 +1966,11 @@ function getAssetCache() {
 }
 
 async function confirmLargeDownloadIfNeeded() {
-  if (downloadWarningSuppressed() || (await compilerAssetsAreCached())) return
-
   if (!nativeDistribution) throw new Error("Compiler distribution is not loaded")
+  if (downloadWarningSuppressed() || (await compilerIsCached(await getAssetCache(), nativeDistribution))) return
+
   getElement("download-consent-title").textContent = "Download the ts-static compiler?"
-  downloadSize.textContent = `${Math.ceil(nativeDistribution.estimatedDownloadBytes / (1024 * 1024))} MiB`
+  downloadSize.textContent = formatDownloadSize(nativeDistribution)
   rememberDownloadConsent.checked = true
   loadingAnimation.hidden = true
   loadingCopy.hidden = true
@@ -1994,22 +1999,6 @@ async function confirmLargeDownloadIfNeeded() {
   loadingAnimation.hidden = false
   loadingCopy.hidden = false
   delete loader.dataset.state
-}
-
-function downloadWarningSuppressed() {
-  try {
-    return localStorage.getItem(downloadConsentStorageKey) === "true"
-  } catch {
-    return false
-  }
-}
-
-async function compilerAssetsAreCached() {
-  const cache = await getAssetCache()
-  if (!cache || !nativeDistribution) return false
-  const urls = [nativeDistribution.wasm, nativeDistribution.schema, ...nativeDistribution.libraries]
-  const matches = await Promise.all(urls.map(url => cache.match(url)))
-  return matches.every(response => response !== undefined)
 }
 
 async function openAssetCache() {
@@ -2818,7 +2807,7 @@ async function clearProject() {
   }
   projectPersistenceEnabled = false
   window.clearTimeout(projectPersistTimer)
-  const url = new URL(document.baseURI)
+  const url = new URL(location.pathname, location.href)
   if (selectedCompiler !== null) url.searchParams.set("ts", selectedCompiler)
   history.replaceState({}, "", url)
   location.reload()
@@ -3106,7 +3095,7 @@ function consumeLegacyCompilerOptions(optionNames: Iterable<string>) {
   }
   legacyQuery = undefined
   persistProjectState()
-  const url = new URL(document.baseURI)
+  const url = new URL(location.pathname, location.href)
   if (selectedCompiler !== null) url.searchParams.set("ts", selectedCompiler)
   url.hash = `${projectHashPrefix.slice(1)}${LZString.compressToEncodedURIComponent(
     serializeProjectState(currentProjectState())

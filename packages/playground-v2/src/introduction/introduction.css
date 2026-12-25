@@ -229,6 +229,26 @@ p code {
   color: var(--error);
 }
 
+.download {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--code);
+}
+
+.download p {
+  margin: 0;
+}
+
+.download button {
+  margin-top: 0.6rem;
+}
+
+.download-prompt button {
+  margin: 0.5rem var(--code-inset) 0;
+}
+
 .program-actions {
   padding: 0.6rem var(--code-inset);
   display: flex;
@@ -238,7 +258,9 @@ p code {
   border-top: 1px solid var(--border);
 }
 
-.program-actions button {
+.program-actions button,
+.download button,
+.download-prompt button {
   padding: 0.25rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 0.35rem;
@@ -248,7 +270,9 @@ p code {
   font: 600 0.875rem "Nunito Sans", sans-serif;
 }
 
-.program-actions button:hover {
+.program-actions button:hover,
+.download button:hover,
+.download-prompt button:hover {
   background: var(--hover);
 }
 
@@ -288,6 +312,8 @@ body > footer {
   }
 
   .program-actions button,
+  .download button,
+  .download-prompt button,
   .program-links a {
     min-height: 2.75rem;
     display: inline-flex;

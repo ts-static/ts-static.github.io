@@ -7,14 +7,16 @@ import { compatibilityHtml, compatibilityPaths, playgroundPath } from "./routes.
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 const websiteDirectory = resolve(packageDirectory, "../..")
-const outputDirectory = resolve(packageDirectory, "dist")
+// "--pages" builds a folder that any host of static files can serve, at any address, such as GitHub Pages.
+const pages = process.argv.includes("--pages")
+const outputDirectory = resolve(packageDirectory, pages ? "pages" : "dist")
 const websitePlayDirectory = resolve(websiteDirectory, "packages/typescriptlang-org/static/play")
 const websiteStaticDirectory = resolve(websitePlayDirectory, "v2")
 const compatibilityDirectories = compatibilityPaths.map(path =>
   resolve(websiteDirectory, "packages/typescriptlang-org/static", path)
 )
 const serve = process.argv.includes("--serve")
-const playgroundBase = serve ? "/" : process.env.PLAYGROUND_BASE ?? playgroundPath
+const playgroundBase = pages ? "./" : serve ? "/" : process.env.PLAYGROUND_BASE ?? playgroundPath
 
 const editorWorker = fileURLToPath(import.meta.resolve("monaco-editor/editor/editor.worker"))
 const monacoEditorMain = fileURLToPath(import.meta.resolve("monaco-editor/editor/editor.main.js"))
@@ -23,6 +25,16 @@ const coiServiceWorker = fileURLToPath(import.meta.resolve("coi-serviceworker/co
 if (!existsSync(resolve(packageDirectory, "compiler/manifest.json"))) {
   console.error('The compiler is missing. Run "pnpm compiler" first.')
   process.exit(1)
+}
+
+if (pages) {
+  const { source } = JSON.parse(await readFile(resolve(packageDirectory, "compiler/manifest.json"), "utf8"))
+  if (source?.modified !== false && !process.argv.includes("--allow-modified")) {
+    console.error(
+      'The compiler contains changes that are not committed, or it is not known whether it does.\nCommit them and run "pnpm compiler", or add --allow-modified to publish them anyway.'
+    )
+    process.exit(1)
+  }
 }
 
 const readHtml = async name =>
@@ -84,7 +96,7 @@ const buildContext = await context({
   metafile: true,
   platform: "browser",
   plugins: [monacoEditorCorePlugin],
-  sourcemap: true,
+  sourcemap: !pages,
   target: ["es2022"],
 })
 
@@ -112,6 +124,15 @@ if (serve) {
     throw new Error(`Monaco built-in language services were bundled: ${monacoBuiltinInputs.join(", ")}`)
   }
   await buildContext.dispose()
+  if (pages) {
+    // Without this file, GitHub Pages would run the files through Jekyll.
+    await writeFile(resolve(outputDirectory, ".nojekyll"), "")
+    for (const name of ["LICENSE", "LICENSE-CODE"]) {
+      await cp(resolve(websiteDirectory, name), resolve(outputDirectory, name))
+    }
+    console.log(`Built the pages in ${outputDirectory}`)
+    process.exit(0)
+  }
   await rm(websitePlayDirectory, { force: true, recursive: true })
   await cp(outputDirectory, websiteStaticDirectory, { recursive: true })
   await Promise.all(
