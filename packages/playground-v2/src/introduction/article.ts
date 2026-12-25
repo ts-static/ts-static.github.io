@@ -607,6 +607,19 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             ],
             expected: { error: "Type '() => string' is not assignable to type 'Data'." },
           },
+          {
+            label: "Compare two unknown types",
+            explanation: "`T` and `U` can both stand for a function. If one of them extends `Data`, only the other can, and a function never equals data.",
+            edits: [
+              {
+                find: 'console.log(contains(["Ada", "Bob"], "Bob"));',
+                replace: 'const isSame = <T, U>(a: string | T, b: string | U) => a === b;\nconsole.log(isSame<bigint, bigint>("Ada", "Ada"));',
+              },
+            ],
+            expected: {
+              error: "Values of types 'string | T' and 'string | U' cannot be compared with '===' when option 'static' is enabled, because type parameter 'T' can stand for a type with functions. Add 'Data' to its constraint.",
+            },
+          },
         ],
       },
       "Types can be generic too, and contain themselves. A `Tree<T>` is either a value or two smaller trees, and each function has one handler for each case.",
