@@ -200,6 +200,19 @@ const basics: readonly Chapter[] = [
         },
       },
       {
+        label: "Return the exact host",
+        explanation:
+          "`T` can have a smaller type for `host`, such as `\"localhost\"`. But `server.host` has the type that the constraint declares, which is `string`. A function that keeps the exact type names it: `<H extends string>(server: { host: H }): H => server.host`.",
+        edits: [
+          {
+            find: "console.log(host, user);",
+            replace:
+              'console.log(host, user);\n\nconst getHost = <T extends { host: string }>(server: T): T["host"] => server.host;',
+          },
+        ],
+        expected: { error: "Type 'string' is not assignable to type 'T[\"host\"]'." },
+      },
+      {
         label: "Leave out one of the defaults",
         explanation:
           "`defaults` isn't a dictionary: it always has a `host` and a `port`. Only one of the two is left out, but the type of `rest` can't say which. TypeScript would say that both are gone. A fixed key such as `host` works.",
