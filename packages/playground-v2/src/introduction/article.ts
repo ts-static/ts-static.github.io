@@ -41,6 +41,12 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             ],
             expected: { error: "Property 'age' is missing in type 'Ship' but required in type 'Person'." },
           },
+          {
+            label: "Write String",
+            explanation: "TypeScript accepts `String`, although `string` is meant almost always. Here the name is free, so a program can declare a `String` of its own.",
+            edits: [{ find: "const celebrate", replace: "type Harbor = { city: String };\n\nconst celebrate" }],
+            expected: { error: "'String' cannot be used when option 'static' is enabled. Use 'string' instead." },
+          },
         ],
       },
       "A value has exactly the structure that its type describes. If it is converted to a type with fewer properties, the others are dropped. Here, `user` has no password, neither in its type nor at runtime.",
