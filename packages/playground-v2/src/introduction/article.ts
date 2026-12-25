@@ -86,6 +86,50 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
     ],
   },
   {
+    title: "Equality compares contents",
+    blocks: [
+      "Two objects or arrays are equal if they have the same contents. In TypeScript, `===` asks whether they are the same object in memory, so all three lines would print `false`.",
+      {
+        example: "staticIntroEquality",
+        output: ["true", "true", "false"],
+        steps: [
+          {
+            label: "Compare with a text",
+            explanation: "A `Point` is never equal to a text, so the comparison must be a mistake.",
+            edits: [{ find: "line.from === { x: 0, y: 0 }", replace: 'line.from === "0, 0"' }],
+            expected: {
+              error: "This comparison appears to be unintentional because the types 'Point' and 'string' have no overlap.",
+            },
+          },
+          {
+            label: "Add a function to the point",
+            explanation: "Whether two functions do the same can't be decided, so values that contain functions can't be compared.",
+            edits: [
+              { find: "type Point = { x: double; y: double };", replace: "type Point = { x: double; y: double; show?: () => string };" },
+              { find: "console.log(line.from === { x: 0, y: 0 });\n", replace: "" },
+              { find: "console.log([line.from, line.to] === [line.to, line.from]);", replace: "" },
+              { find: "line === { from: start, to: { x: 3, y: 4 } }", replace: "line === line" },
+            ],
+            expected: {
+              error: "Values of types 'Line' and 'Line' cannot be compared with '===' when option 'static' is enabled, because both can be or contain a function.",
+            },
+          },
+          {
+            label: "Compare with a missing number",
+            explanation: "`NaN` is the result of a calculation without an answer. Unlike in TypeScript, it equals itself, so every value does.",
+            edits: [
+              {
+                find: "console.log(line.from === { x: 0, y: 0 });",
+                replace: "const unknown = 0.0 / 0.0;\nconsole.log(unknown === unknown);",
+              },
+            ],
+            expected: { output: ["true", "true", "false"] },
+          },
+        ],
+      },
+    ],
+  },
+  {
     title: "Some types are nominal",
     blocks: [
       "For other types, the name decides. An `Error` has a `message`, but it is not an object with a `message`, and neither can be used as the other. So a failure is never mistaken for data.",
@@ -509,6 +553,29 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             explanation: "The result would contain a `T`, but only an `R` is allowed.",
             edits: [{ find: "[change(first),", replace: "[first," }],
             expected: { error: "Type '(T | R)[]' is not assignable to type 'R[]'." },
+          },
+        ],
+      },
+      "`contains` compares its elements, so it can't take every type. `T extends Data` accepts all types without functions.",
+      {
+        example: "staticIntroGenericContains",
+        output: ["true", "true"],
+        steps: [
+          {
+            label: "Accept every type",
+            explanation: "Without `Data`, someone could call `contains` with a list of functions.",
+            edits: [{ find: "<T extends Data>", replace: "<T>" }],
+            expected: {
+              error: "Values of types 'T' and 'T' cannot be compared with '===' when option 'static' is enabled, because type parameter 'T' can stand for a type with functions. Add 'Data' to its constraint.",
+            },
+          },
+          {
+            label: "Search in a list of functions",
+            explanation: "The mistake is reported where `contains` is called.",
+            edits: [
+              { find: 'console.log(contains(["Ada", "Bob"], "Bob"));', replace: "const greet = () => \"Hello\";\nconsole.log(contains([greet], greet));" },
+            ],
+            expected: { error: "Type '() => string' is not assignable to type 'Data'." },
           },
         ],
       },
