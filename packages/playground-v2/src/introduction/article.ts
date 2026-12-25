@@ -510,6 +510,17 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             edits: [{ find: "(() => double);", replace: "(() => double) | (() => boolean);" }],
             expected: { error: "No handler of this 'match' covers type '() => boolean'." },
           },
+          {
+            label: "Join two lists of functions",
+            explanation: "`join` works for lists of all lengths and types. Its functions still get the right numbers, because the compiler knows the types at each call.",
+            edits: [
+              {
+                find: "console.log(show(name));\nconsole.log(show(size));",
+                replace: "const join = <X extends Source[], Y extends Source[]>(x: X, y: Y): [...X, ...Y] => [...x, ...y];\nfor (const source of join([name], [size])) console.log(show(source));",
+              },
+            ],
+            expected: { output: ["the text Ada", "half of it is 1.5"] },
+          },
         ],
       },
       "The parameters count as well. So a list can hold listeners for different events, and each gets the event that it expects.",
