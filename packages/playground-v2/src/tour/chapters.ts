@@ -104,6 +104,35 @@ const basics: readonly Chapter[] = [
     output: ["{ name: 'Ada' }", "[ { name: 'Ada' }, { name: 'Bob' } ]", "{ name: 'Cleo' }"],
   },
   {
+    id: "dictionaries",
+    title: "Dictionaries know their keys",
+    example: "staticTourDictionaries",
+    introduction: [
+      "`Settings` is a dictionary: it can have any keys. `connect` needs an object that certainly has a `host`.",
+      "In `start`, the check for `settings.host` makes the key known, so `settings` can be passed on.",
+      "`complete` fills in defaults. Its result is a dictionary that certainly has the keys `host` and `port`.",
+    ],
+    steps: [
+      {
+        label: "Forget the check",
+        explanation: "Without it, nobody knows whether there is a `host`.",
+        edits: [{ find: 'settings.host !== undefined ? connect(settings) : "no host"', replace: "connect(settings)" }],
+        expected: { error: "Argument of type 'Settings' is not assignable to parameter of type '{ host: string; }'." },
+      },
+      {
+        label: "Use a number for the port",
+        explanation:
+          "The settings can replace the default port by a text, so the port is one or the other. TypeScript would say that it is always a number.",
+        edits: [
+          { find: 'port: "80" };', replace: "port: 80 };" },
+          { find: 'console.log(connect(complete({ port: "8080" })));', replace: "const port: bigint = complete({}).port;" },
+        ],
+        expected: { error: "Type 'string | bigint' is not assignable to type 'bigint'." },
+      },
+    ],
+    output: ["connected to example.org", "no host", "connected to localhost", "{ host: 'localhost', port: '8080', user: 'ada' }"],
+  },
+  {
     id: "match",
     title: "Choose with match",
     example: "staticTourMatch",
