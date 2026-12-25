@@ -18,6 +18,16 @@ export const programs: readonly Chapter[] = [
         edits: [{ find: "${match(parse(text), ({ message }: Error) => message, e => `${evaluate(e)}`)}", replace: "${evaluate(parse(text))}" }],
         expected: { error: "Argument of type 'Expression | Error' is not assignable to parameter of type 'Expression'." },
       },
+      {
+        label: "Shorten the check for a digit",
+        explanation:
+          "A condition must be true or false. TypeScript accepts `!digit`, but JavaScript treats the digit 0 like a missing one, so the number in `10-3-2` would end after its 1.",
+        edits: [{ find: "return digit === undefined ?", replace: "return !digit ?" }],
+        expected: {
+          error:
+            "A condition must be a 'boolean' when option 'static' is enabled, but this has type 'bigint | undefined'. Compare the value, as in 'v !== undefined'.",
+        },
+      },
     ],
     output: [
       "1+2*3 = 7",
