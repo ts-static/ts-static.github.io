@@ -121,6 +121,19 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             },
           },
           {
+            label: "Leave out the label",
+            explanation:
+              "`Path` declares no `label`, which counts as a missing one. So a line can equal a path if its own label is missing. If `label` were required, the two would never be equal, and comparing them would be an error.",
+            edits: [
+              {
+                find: "console.log(line.from === { x: 0, y: 0 });",
+                replace:
+                  'type Path = { from: Point; to: Point };\nconst path: Path = line;\nconst named: Line = { ...line, label: "road" };\nconsole.log(line === path, named === path);',
+              },
+            ],
+            expected: { output: ["true false", "true", "false"] },
+          },
+          {
             label: "Compare with a missing number",
             explanation: "`NaN` is the result of a calculation without an answer. Unlike in TypeScript, it equals itself, so every value does.",
             edits: [
