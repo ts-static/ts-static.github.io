@@ -66,6 +66,26 @@ const basics: readonly Chapter[] = [
         },
       },
       {
+        label: "Convert a type that grows",
+        explanation:
+          "Each `rest` holds pairs of what is before it, so `Shown<string>` contains `Shown<[string, string]>`, and so on without end. Every level drops only the `token`, so one function that calls itself converts all of them. Look for it under Emit.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace:
+              'console.log(user);\n\ntype Stored<T> = { item: T; token: string; rest?: Stored<[T, T]> };\ntype Shown<T> = { item: T; rest?: Shown<[T, T]> };\nconst stored: Stored<string> = { item: "a", token: "x", rest: { item: ["b", "c"], token: "y" } };\nconst shown: Shown<string> = stored;\nconsole.log(shown);',
+          },
+        ],
+        expected: {
+          output: [
+            "{ name: 'Ada' }",
+            "{ item: 'a', rest: { item: [ 'b', 'c' ] } }",
+            "[ { name: 'Ada' }, { name: 'Bob' } ]",
+            "{ name: 'Cleo' }",
+          ],
+        },
+      },
+      {
         label: "Leave out what is undefined",
         explanation:
           "An optional property accepts `undefined`, and is left out then. So the spread keeps the name `\"guest\"`. In TypeScript, it would be replaced by `undefined`.",
