@@ -187,6 +187,21 @@ export const programs: readonly Chapter[] = [
         edits: [{ find: "port = 80,", replace: "port," }],
         expected: { error: "Argument of type 'decimal | undefined' is not assignable to parameter of type 'decimal'." },
       },
+      {
+        label: "Check the exact number",
+        explanation: "`n` is rounded, so 65535.4 would be in the range. `<` and `>` also compare two `decimal` values, and do so exactly. The numbers next to `port` become `decimal`.",
+        edits: [{ find: "n < 1 || n > 65535", replace: "port < 1 || port > 65535" }],
+        expected: {
+          output: [
+            "shop: 2 servers",
+            "  a.example:8080 gets 75%",
+            "  b.example:80 gets 25%",
+            "the port 80.5 is not a whole number",
+            "a server needs a host, and its port and weight must be numbers",
+            "a config needs a name and a list of servers",
+          ],
+        },
+      },
     ],
     output: [
       "shop: 2 servers",

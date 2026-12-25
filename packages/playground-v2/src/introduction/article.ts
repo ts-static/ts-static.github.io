@@ -102,6 +102,12 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             },
           },
           {
+            label: "Ask which point is smaller",
+            explanation: "`<` compares two numbers or two texts. Objects have no order. JavaScript would answer `false`, whatever the points are.",
+            edits: [{ find: "line.from === { x: 0, y: 0 }", replace: "line.from < line.to" }],
+            expected: { error: "Operator '<' cannot be applied to types 'Point' and 'Point'." },
+          },
+          {
             label: "Add a function to the point",
             explanation: "Whether two functions do the same can't be decided, so values that contain functions can't be compared.",
             edits: [
