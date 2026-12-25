@@ -66,6 +66,26 @@ const basics: readonly Chapter[] = [
         },
       },
       {
+        label: "Leave out what is undefined",
+        explanation:
+          "An optional property accepts `undefined`, and is left out then. So the spread keeps the name `\"guest\"`. In TypeScript, it would be replaced by `undefined`.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace:
+              'console.log(user);\n\nconst rename = (name: string | undefined): { name?: string } => ({ name });\nconsole.log({ name: "guest", ...rename("Eve") }, { name: "guest", ...rename(undefined) });',
+          },
+        ],
+        expected: {
+          output: [
+            "{ name: 'Ada' }",
+            "{ name: 'Eve' } { name: 'guest' }",
+            "[ { name: 'Ada' }, { name: 'Bob' } ]",
+            "{ name: 'Cleo' }",
+          ],
+        },
+      },
+      {
         label: "Declare the password",
         explanation: "Now `User` mentions the password, so it is kept. Nothing would be dropped, so the conversions disappear from Emit.",
         edits: [{ find: "type User = { name: string }", replace: "type User = { name: string; password: string }" }],
