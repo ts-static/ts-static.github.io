@@ -159,9 +159,30 @@ const basics: readonly Chapter[] = [
         },
       },
       {
+        label: "Leave out a setting",
+        explanation: "`rest` has all settings except one. Its type is still `Settings`, because a dictionary may have nothing under any key.",
+        edits: [
+          {
+            find: "console.log(host, user);",
+            replace:
+              'console.log(host, user);\n\nconst without = (settings: Settings, key: string): Settings => {\n    const { [key]: _, ...rest } = settings;\n    return rest;\n};\nconsole.log(without({ port: "8080", user: "ada" }, "port"));',
+          },
+        ],
+        expected: {
+          output: [
+            "connected to example.org",
+            "no host",
+            "connected to localhost",
+            "{ host: 'localhost', port: '8080', user: 'ada' }",
+            "localhost undefined",
+            "{ user: 'ada' }",
+          ],
+        },
+      },
+      {
         label: "Leave out one of the defaults",
         explanation:
-          "Only one of the two is left out, but the type of `rest` can't say which. TypeScript would say that both are gone. A fixed key such as `host` works.",
+          "`defaults` isn't a dictionary: it always has a `host` and a `port`. Only one of the two is left out, but the type of `rest` can't say which. TypeScript would say that both are gone. A fixed key such as `host` works.",
         edits: [
           {
             find: "console.log(host, user);",
@@ -171,7 +192,7 @@ const basics: readonly Chapter[] = [
         ],
         expected: {
           error:
-            "A rest element cannot be used next to a computed key when option 'static' is enabled, unless the type of the key is a single literal. The type '\"host\" | \"port\"' does not say which property is left out.",
+            "A rest element cannot be used next to a computed key when option 'static' is enabled, unless the type of the key is a single literal or the value is a dictionary whose type is known. The type '\"host\" | \"port\"' does not say which property is left out.",
         },
       },
     ],
