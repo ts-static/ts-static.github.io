@@ -136,6 +136,22 @@ const basics: readonly Chapter[] = [
         edits: [{ find: "const user: string | undefined =", replace: "const user: string =" }],
         expected: { error: "Type 'string | undefined' is not assignable to type 'string'." },
       },
+      {
+        label: "Leave out one of the defaults",
+        explanation:
+          "Only one of the two is left out, but the type of `rest` can't say which. TypeScript would say that both are gone. A fixed key such as `host` works.",
+        edits: [
+          {
+            find: "console.log(host, user);",
+            replace:
+              'console.log(host, user);\n\nconst without = (key: "host" | "port") => {\n    const { [key]: _, ...rest } = defaults;\n    return rest;\n};\nconsole.log(without("port"));',
+          },
+        ],
+        expected: {
+          error:
+            "A rest element cannot be used next to a computed key when option 'static' is enabled, unless the type of the key is a single literal. The type '\"host\" | \"port\"' does not say which property is left out.",
+        },
+      },
     ],
     output: ["connected to example.org", "no host", "connected to localhost", "{ host: 'localhost', port: '8080', user: 'ada' }", "localhost undefined"],
   },
