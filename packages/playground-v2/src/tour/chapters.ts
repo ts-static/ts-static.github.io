@@ -111,6 +111,7 @@ const basics: readonly Chapter[] = [
       "`Settings` is a dictionary: it can have any keys. `connect` needs an object that certainly has a `host`.",
       "In `start`, the check for `settings.host` makes the key known, so `settings` can be passed on.",
       "`complete` fills in defaults. Its result is a dictionary that certainly has the keys `host` and `port`.",
+      "`get` reads any key of any object. An object like `defaults` has what its type says, but a dictionary may have nothing under a key.",
     ],
     steps: [
       {
@@ -129,8 +130,14 @@ const basics: readonly Chapter[] = [
         ],
         expected: { error: "Type 'string | bigint' is not assignable to type 'bigint'." },
       },
+      {
+        label: "Expect a user",
+        explanation: "The type `T[K]` includes `undefined` for a dictionary. TypeScript would say that the user is always a text.",
+        edits: [{ find: "const user: string | undefined =", replace: "const user: string =" }],
+        expected: { error: "Type 'string | undefined' is not assignable to type 'string'." },
+      },
     ],
-    output: ["connected to example.org", "no host", "connected to localhost", "{ host: 'localhost', port: '8080', user: 'ada' }"],
+    output: ["connected to example.org", "no host", "connected to localhost", "{ host: 'localhost', port: '8080', user: 'ada' }", "localhost undefined"],
   },
   {
     id: "match",
