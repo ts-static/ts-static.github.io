@@ -602,7 +602,7 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             label: "Forget to change the first",
             explanation: "The result would contain a `T`, but only an `R` is allowed.",
             edits: [{ find: "[change(first),", replace: "[first," }],
-            expected: { error: "Type '(T | R)[]' is not assignable to type 'R[]'." },
+            expected: { error: "Type '[] | (T | R)[]' is not assignable to type 'R[]'." },
           },
         ],
       },

@@ -88,7 +88,7 @@ const basics: readonly Chapter[] = [
       {
         label: "Change only some properties",
         explanation:
-          "The change has no `owner`, so the old one stays. But the type of the result says that an owner has only a name, so its password is dropped. In TypeScript, the result would have the same type and still contain the password.",
+          "The change has no `owner`, so the old one stays, with its password. The type of `owner` in the result is the union of both types, `{ name: string; password: string } | User`, so nothing is dropped. In TypeScript, the type would only be `User`, although the password is still there. To drop it, name the type of the result: `(…): { owner: User } => …`.",
         edits: [
           {
             find: "console.log(user);",
@@ -99,10 +99,26 @@ const basics: readonly Chapter[] = [
         expected: {
           output: [
             "{ name: 'Ada' }",
-            "{ owner: { name: 'Ada' } }",
+            "{ owner: { name: 'Ada', password: 'secret' } }",
             "[ { name: 'Ada' }, { name: 'Bob' } ]",
             "{ name: 'Cleo' }",
           ],
+        },
+      },
+      {
+        label: "Choose between two members",
+        explanation:
+          "A value takes the first member of a union that fits. Here, each member would drop what the other one keeps, so this is an error. To choose the phone, write `const phone: { phone: string } = both;` and use `phone`. TypeScript accepts the program and keeps both properties.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace:
+              'console.log(user);\n\nconst both = { email: "ada@example.com", phone: "0316 1234" };\nconst contact: { email: string } | { phone: string } = both;\nconsole.log(contact);',
+          },
+        ],
+        expected: {
+          error:
+            "A value of type '{ email: string; phone: string; }' would become member '{ email: string; }' of this union and lose 'phone', which the later member '{ phone: string; }' keeps. Give it type '{ phone: string; }' first, or write '{ phone: string; }' before '{ email: string; }'.",
         },
       },
       {
