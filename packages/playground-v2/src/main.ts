@@ -97,7 +97,7 @@ type ProjectState = {
   useDefaults?: boolean
   symlinks?: Symlinks
   legacyQuery?: string
-  /** The open chapter of the tour. */
+  /** The open example, if the program comes from one. */
   chapter?: string
 }
 
@@ -427,7 +427,11 @@ window.addEventListener("resize", () => {
 updateResponsiveEditorOptions()
 mobileLayout.addEventListener("change", updateResponsiveEditorOptions)
 
-const tour = showTour(getElement("tour"), initialState.chapter, loadExample)
+const tour = showTour(
+  getElement("tour"),
+  initialState.useDefaults ? chapters[0].id : initialState.chapter,
+  loadExample
+)
 renderFileList()
 restoreProjectSelection(initialState)
 updateActiveFile()
@@ -2612,7 +2616,7 @@ function registerProjectModel(model: monaco.editor.ITextModel) {
   })
 }
 
-/** Replaces the program with one of the tour, as a change that can be undone. `reset` also restores the settings. */
+/** Replaces the program with an example, as a change that can be undone. `reset` also restores the settings. */
 function loadExample(text: string, reset: boolean) {
   for (const [fileName, content] of [
     [entryFileName, text],
@@ -2794,7 +2798,6 @@ async function clearProject() {
       [configFileName]: createLegacyConfig("ts"),
       [entryFileName]: "",
     },
-    chapter: tour.chapterId(),
   }
   try {
     localStorage.setItem(storageKey, serializeProjectState(state))

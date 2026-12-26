@@ -1,35 +1,29 @@
-import { applyStep, chapters, exampleText, parts, type Chapter } from "./chapters"
+import { applyStep, chapters, exampleText, type Chapter } from "./chapters"
 
-/** Shows the chapter `id` in `container`, or else the first one. `load` replaces the program in the editor. */
+/**
+ * Lists the examples in `container`, and describes the one with this `id`. There is none if the program comes from elsewhere,
+ * such as the introduction. `load` replaces the program in the editor.
+ */
 export function showTour(container: HTMLElement, id: string | undefined, load: (text: string, reset: boolean) => void) {
-  let current = chapters.find(chapter => chapter.id === id) ?? chapters[0]
-  const show = (chapter: Chapter) => {
+  let current: Chapter | undefined
+  const show = (chapter: Chapter | undefined) => {
     current = chapter
-    container.replaceChildren()
+    container.replaceChildren(createElement("h2", "Examples"))
     const list = document.createElement("nav")
     list.className = "tour-chapters"
-    list.setAttribute("aria-label", "Chapters")
-    for (const part of parts) {
-      // Only the part with the current chapter is open, so that its text stays near the top.
-      const group = document.createElement("details")
-      group.open = part.chapters.includes(chapter)
-      const title = document.createElement("summary")
-      title.textContent = part.title
-      group.append(title)
-      for (const other of part.chapters) {
-        const button = createButton(`${chapters.indexOf(other) + 1}. ${other.title}`, () => {
-          if (other === chapter) return
-          show(other)
-          container.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
-          load(exampleText(other), true)
-        })
-        if (other === chapter) button.setAttribute("aria-current", "page")
-        group.append(button)
-      }
-      list.append(group)
+    list.setAttribute("aria-label", "Examples")
+    for (const other of chapters) {
+      const button = createButton(other.title, () => {
+        if (other === chapter) return
+        show(other)
+        container.querySelector<HTMLElement>('[aria-current="page"]')?.focus()
+        load(exampleText(other), true)
+      })
+      if (other === chapter) button.setAttribute("aria-current", "page")
+      list.append(button)
     }
     container.append(list)
-    container.append(createElement("h2", chapter.title))
+    if (!chapter) return
     for (const paragraph of chapter.introduction) container.append(createElement("p", paragraph))
 
     container.append(createElement("h3", "Try it"))
@@ -48,8 +42,8 @@ export function showTour(container: HTMLElement, id: string | undefined, load: (
     reset.classList.add("tour-reset")
     container.append(reset)
   }
-  show(current)
-  return { chapterId: () => current.id }
+  show(chapters.find(chapter => chapter.id === id))
+  return { chapterId: () => current?.id }
 }
 
 function createButton(label: string, action: () => void) {

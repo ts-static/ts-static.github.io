@@ -219,6 +219,22 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 expected: { output: ["{ name: 'Ada' }", "{ name: 'Ada' }"] },
               },
               {
+                label: "Choose between two types",
+                explanation:
+                  "A value takes the first type of a union that fits. Here, each type would drop what the other one keeps, so the compiler asks you to choose.",
+                edits: [
+                  {
+                    find: "console.log(user);",
+                    replace:
+                      'console.log(user);\n\nconst both = { email: "ada@example.com", phone: "0316 1234" };\nconst contact: { email: string } | { phone: string } = both;\nconsole.log(contact);',
+                  },
+                ],
+                expected: {
+                  error:
+                    "A value of type '{ email: string; phone: string; }' would become member '{ email: string; }' of this union and lose 'phone', which the later member '{ phone: string; }' keeps. Give it type '{ phone: string; }' first, or write '{ phone: string; }' before '{ email: string; }'.",
+                },
+              },
+              {
                 label: "Declare the password",
                 explanation: "Now `User` mentions the password, so it is kept, and the JavaScript contains no conversion.",
                 edits: [
@@ -259,6 +275,14 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 expected: { output: ["true", "Ada: ada@example.org", "Bob: no email"] },
               },
               {
+                label: "Spread a missing email",
+                explanation: "Bob has no email, so the one of Ada stays. In TypeScript, `undefined` would replace it.",
+                edits: [{ find: "console.log(bob);", replace: "console.log({ ...ada, ...bob });" }],
+                expected: {
+                  output: ["{ name: 'Bob', email: 'ada@example.org' }", "Ada: ada@example.org", "Bob: no email"],
+                },
+              },
+              {
                 label: "Always store the email",
                 explanation: "Without the `?`, every user has an `email`, even if it is `undefined`.",
                 edits: [{ find: "email?: string", replace: "email: string | undefined" }],
@@ -270,6 +294,51 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                   "There are only two, so an element of an array can be missing too. By default, TypeScript doesn't warn, and the program stops when it runs.",
                 edits: [{ find: "console.log(bob);", replace: "console.log([ada, bob][2].name);" }],
                 expected: { error: "Object is possibly 'undefined'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Dictionaries can have any key",
+        blocks: [
+          "`Settings` is a dictionary: its keys can be any texts, so there may be nothing under a key. `connect` needs an object that certainly has a `host`, and the comparison with `undefined` shows that there is one. `complete` fills in defaults, so its result always has a `host` and a `port`.",
+          {
+            example: "staticIntroDictionaries",
+            output: ["connected to example.org", "no host", "connected to localhost"],
+            steps: [
+              {
+                label: "Forget the check",
+                explanation: "Without it, nobody knows whether there is a `host`.",
+                edits: [
+                  { find: 'settings.host !== undefined ? connect(settings) : "no host"', replace: "connect(settings)" },
+                ],
+                expected: { error: "Argument of type 'Settings' is not assignable to parameter of type '{ host: string; }'." },
+              },
+              {
+                label: "Expect a user",
+                explanation:
+                  "There may be no `user`. By default, TypeScript assumes that there is a text under every key.",
+                edits: [
+                  {
+                    find: 'console.log(connect(complete({ port: "8080" })));',
+                    replace: 'const settings: Settings = { port: "8080" };\nconst user: string = settings.user;',
+                  },
+                ],
+                expected: { error: "Type 'string | undefined' is not assignable to type 'string'." },
+              },
+              {
+                label: "Use a number for the port",
+                explanation:
+                  "The settings can replace the default port by a text, so the port is one or the other. TypeScript would say that it is always a number.",
+                edits: [
+                  { find: 'port: "80" };', replace: "port: 80 };" },
+                  {
+                    find: 'console.log(connect(complete({ port: "8080" })));',
+                    replace: "const port: bigint = complete({}).port;",
+                  },
+                ],
+                expected: { error: "Type 'string | bigint' is not assignable to type 'bigint'." },
               },
             ],
           },
