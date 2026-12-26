@@ -487,7 +487,7 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
           },
         ],
       },
-      "The order of a union matters. Data that fits several members becomes the first of them, with only its properties. The second contact has both an email and a phone number, and `Contact` prefers the email.",
+      "The order of a union matters. Data that fits several members becomes the first of them, with only its properties. If the compiler already knows from the types that another member would keep more, it reports an error instead. Here, it only sees a text. The second contact has both an email and a phone number, and `Contact` prefers the email.",
       {
         example: "staticIntroMatchOrder",
         output: ["Call 0316 1234", "Write to ada@example.com", "no contact"],
