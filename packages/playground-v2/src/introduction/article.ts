@@ -41,6 +41,37 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
         ],
       },
       {
+        title: "Numbers have three types",
+        blocks: [
+          "A `bigint` is a whole number of any size. A `double` can have a fraction, but is rounded, like every number in TypeScript. A `decimal` is exact, but can't be calculated with yet. Written without a fraction, a number such as `2` can be a `bigint` or a `double`, whichever is needed. If nothing decides, it is a `bigint`.",
+          {
+            example: "staticIntroNumbers",
+            output: ["1267650600228229401496703205376n", "1.5", "0.1000000000000000000001"],
+            steps: [
+              {
+                label: "Mix the types",
+                explanation:
+                  "A `bigint` can be too large for a `double`, which would round it. So the compiler rejects the call.",
+                edits: [{ find: "average(1, 2)", replace: "average(grains(3), 2)" }],
+                expected: { error: "Argument of type 'bigint' is not assignable to parameter of type 'double'." },
+              },
+              {
+                label: "Divide a whole number",
+                explanation: "Half of a whole number can have a fraction, so only a `double` can be divided.",
+                edits: [{ find: "grains(100)", replace: "grains(100) / 2" }],
+                expected: { error: "Operator '/' cannot be applied to types 'bigint' and '2'." },
+              },
+              {
+                label: "Convert the price",
+                explanation: "`toDouble` rounds, but only because the program asks for it.",
+                edits: [{ find: "console.log(price)", replace: "console.log(toDouble(price) + 0.2)" }],
+                expected: { output: ["1267650600228229401496703205376n", "1.5", "0.30000000000000004"] },
+              },
+            ],
+          },
+        ],
+      },
+      {
         title: "Equality compares contents",
         blocks: [
           "Two objects or arrays are equal if they have the same contents. In TypeScript, `===` asks whether they are the same object in memory, so all three lines would print `false`.",
@@ -208,6 +239,43 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
         ],
       },
       {
+        title: "Values can be missing",
+        blocks: [
+          "The `?` says that a user may have no email. A missing email and one that is `undefined` are the same, so `bob` has only a name. In TypeScript, `bob` would have an `email` that contains `undefined`.",
+          {
+            example: "staticIntroMissing",
+            output: ["{ name: 'Bob' }", "Ada: ada@example.org", "Bob: no email"],
+            steps: [
+              {
+                label: "Expect an email",
+                explanation: "Without `??`, nothing covers the users who have no email.",
+                edits: [{ find: 'email ?? "no email"', replace: "email.length" }],
+                expected: { error: "'email' is possibly 'undefined'." },
+              },
+              {
+                label: "Compare with another Bob",
+                explanation: "Both have only a name, so they are equal.",
+                edits: [{ find: "console.log(bob);", replace: 'console.log(bob === { name: "Bob" });' }],
+                expected: { output: ["true", "Ada: ada@example.org", "Bob: no email"] },
+              },
+              {
+                label: "Always store the email",
+                explanation: "Without the `?`, every user has an `email`, even if it is `undefined`.",
+                edits: [{ find: "email?: string", replace: "email: string | undefined" }],
+                expected: { output: ["{ name: 'Bob', email: undefined }", "Ada: ada@example.org", "Bob: no email"] },
+              },
+              {
+                label: "Take a third user",
+                explanation:
+                  "There are only two, so an element of an array can be missing too. By default, TypeScript doesn't warn, and the program stops when it runs.",
+                edits: [{ find: "console.log(bob);", replace: "console.log([ada, bob][2].name);" }],
+                expected: { error: "Object is possibly 'undefined'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
         title: "Some types are nominal",
         blocks: [
           "For other types, the name decides. An `Error` has a `message`, but it is not an object with a `message`, and neither can be used as the other. So a failure is never mistaken for data.",
@@ -229,7 +297,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
-          "`string` and the number types are nominal as well: `double` for fractions, `bigint` for whole numbers, and `decimal` for exact decimal numbers.",
+          "`string` and the three number types are nominal as well.",
           "Programs declare nominal types of their own with `class`. Here only `Email.parse` can create an `Email`, so every `Email` contains an `@`.",
           {
             example: "staticIntroClass",
@@ -608,6 +676,36 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
           },
         ],
       },
+      {
+        title: "Errors are values",
+        blocks: [
+          "A function that can fail returns an `Error`, and its type says so. The caller has to deal with it before using the result. In TypeScript, a function can throw an error without mentioning it in its type.",
+          {
+            example: "staticIntroErrors",
+            output: ["You will be 37", "Sorry, 'young' is not an age"],
+            steps: [
+              {
+                label: "Forget the error",
+                explanation: "Now `age` can still be an `Error`, and you can't add 1 to that.",
+                edits: [{ find: "    ({ message }: Error) => `Sorry, ${message}`,\n", replace: "" }],
+                expected: { error: "Operator '+' cannot be applied to types 'bigint | Error' and 'bigint'." },
+              },
+              {
+                label: "Write try",
+                explanation: "There is nothing to catch, because errors are returned.",
+                edits: [
+                  {
+                    find: 'console.log(birthday("young"));',
+                    replace: 'try {\n    console.log(birthday("young"));\n} catch {}',
+                  },
+                ],
+                expected: { error: "'try' cannot be used when option 'static' is enabled." },
+              },
+            ],
+          },
+          "`throw` still exists, for mistakes in the program itself. It stops the program, and nothing can catch it.",
+        ],
+      },
     ],
   },
   {
@@ -643,7 +741,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
-          "`T` can be a member of a union. In ts-static, a function returns its expected failures, and `or` replaces a failure with another value.",
+          "`T` can be a member of a union. `or` replaces an error with another value.",
           {
             example: "staticIntroGenericFallback",
             output: ["1.5", "0"],
