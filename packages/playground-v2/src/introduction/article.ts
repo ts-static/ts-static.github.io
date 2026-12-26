@@ -564,6 +564,20 @@ export const article: readonly { title: string; blocks: readonly (string | Progr
             edits: [{ find: "T | undefined =>", replace: "T =>" }],
             expected: { error: "Type 'T | undefined' is not assignable to type 'T'." },
           },
+          {
+            label: "Accept only objects",
+            explanation:
+              "`{}` stands for every object, whatever its properties are, so a text isn't accepted. In TypeScript, `T extends {}` accepts everything except `undefined` and `null`.",
+            edits: [
+              {
+                find: "console.log(first<string>([]));",
+                replace: "const same = <T extends {}>(value: T): T => value;\nconsole.log(same({ x: 1.5 }));\nconsole.log(same(\"Ada\"));",
+              },
+            ],
+            expected: {
+              error: "Type '\"Ada\"' cannot be converted to type '{}' because they are different kinds of values.",
+            },
+          },
         ],
       },
       "`T` can be a member of a union. In ts-static, a function returns its expected failures, and `or` replaces a failure with another value.",

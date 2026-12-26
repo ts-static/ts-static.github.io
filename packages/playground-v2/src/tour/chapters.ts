@@ -86,6 +86,26 @@ const basics: readonly Chapter[] = [
         },
       },
       {
+        label: "Change only some properties",
+        explanation:
+          "The change has no `owner`, so the old one stays. But the type of the result says that an owner has only a name, so its password is dropped. In TypeScript, the result would have the same type and still contain the password.",
+        edits: [
+          {
+            find: "console.log(user);",
+            replace:
+              'console.log(user);\n\nconst update = (old: { owner: { name: string; password: string } }, change: { owner?: User }) => ({ ...old, ...change });\nconsole.log(update({ owner: account }, {}));',
+          },
+        ],
+        expected: {
+          output: [
+            "{ name: 'Ada' }",
+            "{ owner: { name: 'Ada' } }",
+            "[ { name: 'Ada' }, { name: 'Bob' } ]",
+            "{ name: 'Cleo' }",
+          ],
+        },
+      },
+      {
         label: "Leave out what is undefined",
         explanation:
           "An optional property accepts `undefined`, and is left out then. So the spread keeps the name `\"guest\"`. In TypeScript, it would be replaced by `undefined`.",
