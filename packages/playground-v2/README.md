@@ -96,7 +96,7 @@ The build stops if the compiler contains changes that aren't committed. To publi
 
 ## Changing the introduction
 
-Its text and programs are in `src/introduction/article.ts`. The programs are tests as well, `staticIntro<Name>.ts`. All of them are compiled as one project, in which each is a module of its own.
+Its text and programs are in `src/introduction/article.ts`, in groups of sections, which the menu shows as well. The programs are tests as well, `staticIntro<Name>.ts`. All of them are compiled as one project, in which each is a module of its own.
 
 ## What differs from the original
 

@@ -37,26 +37,38 @@ let allowDownload: (() => void) | undefined
 let compileTimer = 0
 
 const main = document.querySelector("main")!
-for (const { title, blocks } of article) {
-  const section = document.createElement("section")
-  section.id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-")
-  section.append(createText("h2", title))
-  for (const block of blocks) {
-    if (typeof block === "string") section.append(createText("p", block))
-    else {
-      const card = createCard(block)
-      cards.push(card)
-      section.append(card.element)
+const groups = article.map(({ title, sections }) => {
+  const group = document.createElement("section")
+  group.id = createId(title)
+  group.append(createText("h2", title))
+  const elements = sections.map(({ title, blocks }) => {
+    const section = document.createElement("section")
+    section.id = createId(title)
+    section.append(createText("h3", title))
+    for (const block of blocks) {
+      if (typeof block === "string") section.append(createText("p", block))
+      else {
+        const card = createCard(block)
+        cards.push(card)
+        section.append(card.element)
+      }
     }
-  }
-  main.append(section)
-}
-main.before(createMenu([...main.querySelectorAll("section")]))
+    return section
+  })
+  group.append(...elements)
+  main.append(group)
+  return { title, sections: elements }
+})
+main.before(createMenu(groups))
 const notice = document.createElement("div")
 notice.className = "download"
 notice.hidden = true
 document.querySelector("body > header")!.append(notice)
 void start()
+
+function createId(title: string) {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+}
 
 function createCard(program: Program) {
   // Without the line break at the end, an editor shows no empty line there.
@@ -364,7 +376,7 @@ function createPre(text: string, className = "") {
 }
 
 /** Text between backticks becomes code. */
-function createText(tag: "h2" | "p", text: string) {
+function createText(tag: "h2" | "h3" | "p", text: string) {
   const element = document.createElement(tag)
   text.split("`").forEach((part, index) => {
     if (index % 2 === 0) element.append(part)
