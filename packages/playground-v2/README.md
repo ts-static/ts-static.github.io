@@ -81,6 +81,12 @@ The build stops if the compiler contains changes that aren't committed. To publi
 
 `tsc.wasm` has 53 MiB. Git warns about files above 50 MiB, and GitHub refuses those above 100 MiB. The size that the pages announce assumes that the host compresses the files.
 
+### GitHub Pages
+
+The `Deploy ts-static playground` workflow publishes this site when the playground's `ts-static` branch is pushed. It builds the latest `ts-static` branch of `ts-static/TypeScript`; pushing the compiler alone does not trigger a deployment.
+
+To set it up, push the playground's `ts-static` branch, make it the repository's default branch, and choose **GitHub Actions** as the source in **Settings > Pages**. Disable the other, upstream workflows in **Actions** in both forks; changing the default branch alone does not prevent workflows on other branches from running. The site appears at the URL shown in the deployment.
+
 ## If something goes wrong
 
 - **`pnpm install` fails with `ERR_PNPM_UNUSED_PATCH`:** it was run in the root of the repository. Run it in `packages/playground-v2`.
