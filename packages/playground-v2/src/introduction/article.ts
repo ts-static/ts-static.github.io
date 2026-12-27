@@ -760,6 +760,19 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 expected: { error: "Operator '+' cannot be applied to types 'bigint | Error' and 'bigint'." },
               },
               {
+                label: "Pass the error on",
+                explanation:
+                  "`?.` reads a property only if there is no error. Otherwise the result is the error itself, so its type is `bigint | Error`.",
+                edits: [
+                  {
+                    find: 'console.log(birthday("36"));\nconsole.log(birthday("young"));',
+                    replace:
+                      'const parseUser = (text: string): { age: bigint } | Error => match(parseAge(text),\n    (error: Error) => error,\n    age => ({ age }));\n\nconst ageOf = (text: string): bigint | Error => parseUser(text)?.age;\n\nconst show = (age: bigint | Error): string => match(age,\n    ({ message }: Error) => `Sorry, ${message}`,\n    years => `${years} years`);\n\nconsole.log(show(ageOf("36")));\nconsole.log(show(ageOf("young")));',
+                  },
+                ],
+                expected: { output: ["36 years", "Sorry, 'young' is not an age"] },
+              },
+              {
                 label: "Write try",
                 explanation: "There is nothing to catch, because errors are returned.",
                 edits: [
