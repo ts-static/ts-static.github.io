@@ -12,12 +12,8 @@
       <h1>ts-static</h1>
       <p class="catchline">A sound, fully static language that parses as TypeScript and compiles to JavaScript.</p>
       <p>
-        If a program compiles, its types are meant to be true when it runs. So the unsound features of TypeScript are
-        either banned, such as <code>any</code> and type assertions, or fixed. A few known gaps are still open.
-      </p>
-      <p>
-        The syntax is that of TypeScript, but programs often behave differently: values never change, <code>===</code>
-        compares contents, and a value has only the properties that its type declares.
+        It keeps the syntax of TypeScript, but its semantics deviate quite a bit: unsound features are either banned or
+        fixed. So if a program compiles, its types are true when it runs.
       </p>
       <p>You can change every program on this page, and it runs again as you type.</p>
     </header>

@@ -43,7 +43,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Numbers have three types",
         blocks: [
-          "A `bigint` is a whole number of any size. A `double` can have a fraction, but is rounded, like every number in TypeScript. A `decimal` is exact, but can't be calculated with yet. Written without a fraction, a number such as `2` can be a `bigint` or a `double`, whichever is needed. If nothing decides, it is a `bigint`.",
+          "A `bigint` is a whole number of any size. A `double` can have a fraction, but is rounded, like every number in TypeScript. A `decimal` is exact, with any number of digits. Written without a fraction, a number such as `2` can be a `bigint` or a `double`, whichever is needed. If nothing decides, it is a `bigint`.",
           {
             example: "staticIntroNumbers",
             output: ["1267650600228229401496703205376n", "1.5", "0.1000000000000000000001"],
