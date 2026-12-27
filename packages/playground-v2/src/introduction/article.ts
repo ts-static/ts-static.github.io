@@ -150,8 +150,8 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Add a third point to the leg",
                 explanation: "A `Route` can have any length, but a `Leg` has exactly two points.",
-                edits: [{ find: "const leg: Leg = [home,", replace: "const leg: Leg = [home, home," }],
-                expected: { error: "Type '[Point, Point, { x: double; y: double; }]' is not assignable to type 'Leg'." },
+                edits: [{ find: "const leg: Leg = [home, { x: 3, y: 4 }]", replace: "const leg: Leg = [home, home, home]" }],
+                expected: { error: "Type '[Point, Point, Point]' is not assignable to type 'Leg'." },
               },
               {
                 label: "Print the function",
@@ -171,7 +171,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 explanation: "Now a part is missing, so a `Ship` is no longer a `Person`.",
                 edits: [
                   { find: "type Ship = { name: string; age: double }", replace: "type Ship = { name: string; length: double }" },
-                  { find: "age: 99.0", replace: "length: 99.0" },
+                  { find: "age: 99", replace: "length: 99" },
                 ],
                 expected: { error: "Property 'age' is missing in type 'Ship' but required in type 'Person'." },
               },
@@ -641,10 +641,10 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                     find: "double };\n\nconst area",
                     replace: 'double }\n    | { kind: "triangle"; base: double; height: double };\n\nconst area',
                   },
-                  { find: "side * side);", replace: "side * side,\n    ({ base, height }) => base * height / 2.0);" },
+                  { find: "side * side);", replace: "side * side,\n    ({ base, height }) => base * height / 2);" },
                   {
-                    find: "side: 3.0 }));",
-                    replace: 'side: 3.0 }));\nconsole.log(area({ kind: "triangle", base: 4.0, height: 3.0 }));',
+                    find: "side: 3 }));",
+                    replace: 'side: 3 }));\nconsole.log(area({ kind: "triangle", base: 4, height: 3 }));',
                   },
                 ],
                 expected: { output: ["12.56", "9", "6"] },
