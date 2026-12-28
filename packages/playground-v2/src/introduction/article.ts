@@ -219,9 +219,9 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 expected: { output: ["{ name: 'Ada' }", "{ name: 'Ada' }"] },
               },
               {
-                label: "Choose between two types",
+                label: "Fit two types",
                 explanation:
-                  "A value takes the first type of a union that fits. Here, each type would drop what the other one keeps, so the compiler asks you to choose.",
+                  "A value takes the first type of a union that fits, unless another one keeps all of that and more. Here, both keep one property, so the first one takes it.",
                 edits: [
                   {
                     find: "console.log(user);",
@@ -229,10 +229,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                       'console.log(user);\n\nconst both = { email: "ada@example.com", phone: "0316 1234" };\nconst contact: { email: string } | { phone: string } = both;\nconsole.log(contact);',
                   },
                 ],
-                expected: {
-                  error:
-                    "A value of type '{ email: string; phone: string; }' would become member '{ email: string; }' of this union and lose 'phone', which the later member '{ phone: string; }' keeps. Give it type '{ phone: string; }' first, or write '{ phone: string; }' before '{ email: string; }'.",
-                },
+                expected: { output: ["{ name: 'Ada' }", "{ email: 'ada@example.com' }"] },
               },
               {
                 label: "Declare the password",
@@ -682,7 +679,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
-          "The order of a union matters. Data that fits several members becomes the first of them, with only its properties. If the compiler already knows from the types that another member would keep more, it reports an error instead. Here, it only sees a text. The second contact has both an email and a phone number, and `Contact` prefers the email.",
+          "Data can fit several members of a union. It becomes the first of them, with only its properties, unless another one keeps all of that and more. The second contact has both an email and a phone number. No member keeps both, so the email comes first, as in `Contact`.",
           {
             example: "staticIntroMatchOrder",
             output: ["Call 0316 1234", "Write to ada@example.com", "no contact"],
@@ -692,6 +689,15 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 explanation: "Only the type has changed. The second contact now has a phone number, and its email is dropped.",
                 edits: [{ find: "{ email: string } | { phone: string }", replace: "{ phone: string } | { email: string }" }],
                 expected: { output: ["Call 0316 1234", "Call 0316 1234", "no contact"] },
+              },
+              {
+                label: "Keep both",
+                explanation: "The new member comes last, but it keeps the most. So the second contact stays whole.",
+                edits: [
+                  { find: "{ email: string } | { phone: string };", replace: "{ email: string } | { phone: string } | { email: string; phone: string };" },
+                  { find: "    ({ email }) => `Write to ${email}`,", replace: "    ({ email, phone }) => `Write to ${email} or call ${phone}`,\n    ({ email }) => `Write to ${email}`," },
+                ],
+                expected: { output: ["Call 0316 1234", "Write to ada@example.com or call 0316 1234", "no contact"] },
               },
               {
                 label: "Swap the handlers",
