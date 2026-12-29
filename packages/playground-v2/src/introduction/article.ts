@@ -905,9 +905,9 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
         ],
       },
       {
-        title: "Types at runtime",
+        title: "Match a type parameter",
         blocks: [
-          "A handler can also ask for `T` itself. `decode` accepts whatever type you call it with, and checks the data against it. In TypeScript, types are gone when the program runs, so you would have to pass a description of the type as well.",
+          "A handler can also ask for `T` itself. `decode` accepts whatever type you call it with, and checks the data against it. As in TypeScript, there are no types when the program runs. Instead, the compiler creates a version of `decode` for `User` and another one for `User[]`, each with its own check.",
           {
             example: "staticIntroGenericDecode",
             output: ["Hello, Ada!", "The data has another shape"],
