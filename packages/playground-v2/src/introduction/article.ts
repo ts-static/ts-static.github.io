@@ -69,6 +69,60 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
+          "Numbers in JSON are `decimal`, so a program reads exactly what is written there. JavaScript would round both: `12345678901234567000` and `0.1`.",
+          {
+            example: "staticIntroDigits",
+            output: ["{ id: 12345678901234567890, price: 0.1000000000000000000001 }"],
+            steps: [],
+          },
+        ],
+      },
+      {
+        title: "Texts consist of characters",
+        blocks: [
+          "The length of a text is the number of its characters, and an emoji is one of them. JavaScript stores this emoji as two units, so there the length would be 6.",
+          {
+            example: "staticIntroTexts",
+            output: ["5n", "t-e-a- -🍵", "n", "é", "🍵"],
+            steps: [
+              {
+                label: "Read one character",
+                explanation: "`[...text]` makes a list of all characters, and a list has an index. In JavaScript, `text[4]` would be one half of the emoji.",
+                edits: [{ find: "console.log(text.length);", replace: "console.log(text[4]);" }],
+                expected: { error: "A string has no index when option 'static' is enabled. Write '[...text][index]' to make an array of its characters first." },
+              },
+              {
+                label: "Insert a list",
+                explanation: "Only texts, numbers and `boolean` can be inserted into a text. JavaScript would print `the letters t,e,a`.",
+                edits: [{ find: "console.log(text.length);", replace: "console.log(`the letters ${[...\"tea\"]}`);" }],
+                expected: { error: "A value of type 'string[]' cannot be inserted into a string when option 'static' is enabled. Only a string, boolean, bigint, double or decimal can." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Loops go through lists",
+        blocks: [
+          "`for...of` goes through the elements of a list, and `map` and `filter` make a new list from an old one. Conditions have the type `boolean`, and nothing else counts as true or false.",
+          {
+            example: "staticIntroLoop",
+            output: ["tea: drink, hot", "milk: drink", "[ 'tea', 'milk' ]"],
+            steps: [
+              {
+                label: "Use a number as a condition",
+                explanation: "In JavaScript, `0` and an empty text count as false. That hides mistakes, so a program has to say what it asks.",
+                edits: [{ find: "if (tags === [\"food\"]) continue;", replace: "if (tags.length) continue;" }],
+                expected: { error: "A condition must be a 'boolean' when option 'static' is enabled, but this has type 'bigint'. Compare the value, as in 'v !== undefined'." },
+              },
+              {
+                label: "Count with let",
+                explanation: "A counter would have to change. The list already knows how long it is.",
+                edits: [{ find: "for (const { name, tags } of items) {", replace: "let count = 0;\nfor (const { name, tags } of items) {" }],
+                expected: { error: "'let' cannot be used when option 'static' is enabled. Use 'const' instead." },
+              },
+            ],
+          },
         ],
       },
       {
@@ -344,22 +398,22 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Some types are nominal",
         blocks: [
-          "For other types, the name decides. An `Error` has a `message`, but it is not an object with a `message`, and neither can be used as the other. So a failure is never mistaken for data.",
+          "For other types, the name decides. An `InternalError` has a `message`, but it is not an object with a `message`, and neither can be used as the other. So a failure is never mistaken for data.",
           {
             example: "staticIntroNominal",
             output: ["Message: Tea is ready", "No tea left"],
             steps: [
               {
                 label: "Show the failure",
-                explanation: "`show` takes any object with a `message`, but an `Error` is a type of its own.",
+                explanation: "`show` takes any object with a `message`, but an `InternalError` is a type of its own.",
                 edits: [{ find: "show(note)", replace: "show(failure)" }],
-                expected: { error: "Argument of type 'Error' is not assignable to parameter of type 'Message'." },
+                expected: { error: "Argument of type 'InternalError' is not assignable to parameter of type 'Message'." },
               },
               {
                 label: "Write an error as an object",
-                explanation: "The other direction fails too. Only `new Error` creates an `Error`.",
-                edits: [{ find: 'new Error("No tea left")', replace: '{ message: "No tea left" }' }],
-                expected: { error: "Type '{ message: string; }' is not assignable to type 'Error'." },
+                explanation: "The other direction fails too. Only `new InternalError` creates one.",
+                edits: [{ find: 'new InternalError("No tea left")', replace: '{ message: "No tea left" }' }],
+                expected: { error: "Type '{ message: string; }' is not assignable to type 'InternalError'." },
               },
             ],
           },
@@ -576,7 +630,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
-          "Nominal types are told apart by their name here too. Both members have only a `message`, but an `Error` never fits `Message`.",
+          "Nominal types are told apart by their name here too. Both members have only a `message`, but an `InternalError` never fits `Message`.",
           {
             example: "staticIntroMatchNominal",
             output: ["Message: Tea is ready", "Failure: No tea left"],
@@ -586,15 +640,15 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 explanation: "This time the order doesn't matter, because no value fits both types.",
                 edits: [
                   {
-                    find: "    ({ message }: Message) => `Message: ${message}`,\n    ({ message }: Error) => `Failure: ${message}`);",
-                    replace: "    ({ message }: Error) => `Failure: ${message}`,\n    ({ message }: Message) => `Message: ${message}`);",
+                    find: "    ({ message }: Message) => `Message: ${message}`,\n    ({ message }: InternalError) => `Failure: ${message}`);",
+                    replace: "    ({ message }: InternalError) => `Failure: ${message}`,\n    ({ message }: Message) => `Message: ${message}`);",
                   },
                 ],
                 expected: { output: ["Message: Tea is ready", "Failure: No tea left"] },
               },
             ],
           },
-          "The type can also describe data from outside. `JSON.parse` returns `Json`, which can be anything that JSON can contain, or an `Error`. The handler for `User` is called only if there is a name and it is a text.",
+          "The type can also describe data from outside. `JSON.parse` returns `Json`, which can be anything that JSON can contain, or a `SyntaxError`. The handler for `User` is called only if there is a name and it is a text.",
           {
             example: "staticIntroMatchJson",
             output: ["Hello, Ada!", "Hello, all 2 of you!", "Who are you?", "This is no JSON."],
@@ -715,6 +769,30 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
         ],
       },
       {
+        title: "Comparisons narrow types too",
+        blocks: [
+          "`match` isn't the only way to find out what a value is. After a comparison with `===`, the compiler knows which members are left. Here, `code` exists only for an order that was sent, and after the `return`, the order can only be open.",
+          {
+            example: "staticIntroCompare",
+            output: ["sent with code AT12", "waiting for 20.5", "nothing to pay"],
+            steps: [
+              {
+                label: "Forget the comparison",
+                explanation: "An open order has no `code`.",
+                edits: [{ find: "if (order.status === \"sent\") return", replace: "if (order.total > 5) return" }],
+                expected: { error: "Property 'code' does not exist on type 'Order'." },
+              },
+              {
+                label: "Mistype the status",
+                explanation: "No order can have this status, so the comparison must be a mistake.",
+                edits: [{ find: "if (order.status === \"sent\") return `sent with code ${order.code}`;", replace: "if (order.status === \"send\") return \"sent\";" }],
+                expected: { error: "This comparison appears to be unintentional because the types '\"open\" | \"sent\"' and '\"send\"' have no overlap." },
+              },
+            ],
+          },
+        ],
+      },
+      {
         title: "Match function types",
         blocks: [
           "Functions are values too. Here, a text is either ready or has to be computed.",
@@ -751,32 +829,24 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
           },
         ],
       },
+    ],
+  },
+  {
+    title: "Errors",
+    sections: [
       {
         title: "Errors are values",
         blocks: [
-          "A function that can fail returns an `Error`, and its type says so. The caller has to deal with it before using the result. In TypeScript, a function can throw an error without mentioning it in its type.",
+          "A function that can fail returns an error, and its type says so. An `InternalError` has only a message. The caller has to deal with it before using the result. In TypeScript, a function can throw an error without mentioning it in its type.",
           {
             example: "staticIntroErrors",
             output: ["You will be 37", "Sorry, 'young' is not an age"],
             steps: [
               {
                 label: "Forget the error",
-                explanation: "Now `age` can still be an `Error`, and you can't add 1 to that.",
-                edits: [{ find: "    ({ message }: Error) => `Sorry, ${message}`,\n", replace: "" }],
-                expected: { error: "Operator '+' cannot be applied to types 'bigint | Error' and 'bigint'." },
-              },
-              {
-                label: "Pass the error on",
-                explanation:
-                  "`?.` reads a property only if there is no error. Otherwise the result is the error itself, so its type is `bigint | Error`.",
-                edits: [
-                  {
-                    find: 'console.log(birthday("36"));\nconsole.log(birthday("young"));',
-                    replace:
-                      'const parseUser = (text: string): { age: bigint } | Error => match(parseAge(text),\n    (error: Error) => error,\n    age => ({ age }));\n\nconst ageOf = (text: string): bigint | Error => parseUser(text)?.age;\n\nconst show = (age: bigint | Error): string => match(age,\n    ({ message }: Error) => `Sorry, ${message}`,\n    years => `${years} years`);\n\nconsole.log(show(ageOf("36")));\nconsole.log(show(ageOf("young")));',
-                  },
-                ],
-                expected: { output: ["36 years", "Sorry, 'young' is not an age"] },
+                explanation: "Now `age` can still be an error, and you can't add 1 to that.",
+                edits: [{ find: "    ({ message }: InternalError) => `Sorry, ${message}`,\n", replace: "" }],
+                expected: { error: "Operator '+' cannot be applied to types 'bigint | InternalError' and 'bigint'." },
               },
               {
                 label: "Write try",
@@ -792,6 +862,61 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
             ],
           },
           "`throw` still exists, for mistakes in the program itself. It stops the program, and nothing can catch it.",
+        ],
+      },
+      {
+        title: "Every error has a class",
+        blocks: [
+          "A program declares a class for each kind of failure, with `implements Error`. The class can have more than a message, and the type of a function names exactly what can go wrong. Functions of the library do the same: `JSON.parse` returns a `SyntaxError`.",
+          "`andThen` goes on with a value only if it is no error. So `checkAge` never receives a `NotANumberError`, and the result can be an age or one of the two errors. A handler with `<E extends Error>` takes every error that is left.",
+          {
+            example: "staticIntroErrorClasses",
+            output: ["Welcome, you are 36", "Come back in 2 years", "'young' is not a number"],
+            steps: [
+              {
+                label: "Forget the other errors",
+                explanation: "`age` can still be a `NotANumberError`, which can't be inserted into a text.",
+                edits: [{ find: "    <E extends Error>({ message }: E) => message,\n", replace: "" }],
+                expected: { error: "A value of type 'NotANumberError | bigint' cannot be inserted into a string when option 'static' is enabled. Only a string, boolean, bigint, double or decimal can." },
+              },
+              {
+                label: "Skip andThen",
+                explanation: "`checkAge` takes a number, and `readAge` can fail.",
+                edits: [{ find: "console.log(enter(\"36\"));", replace: "console.log(checkAge(readAge(\"36\")));" }],
+                expected: { error: "Argument of type 'bigint | NotANumberError' is not assignable to parameter of type 'bigint'." },
+              },
+              {
+                label: "Choose another name",
+                explanation: "The name of an error ends with `Error`, so it is easy to recognise in a type.",
+                edits: [{ find: "class NotANumberError", replace: "class NotANumber" }, { find: ": bigint | NotANumberError", replace: ": bigint | NotANumber" }, { find: "new NotANumberError", replace: "new NotANumber" }],
+                expected: { error: "'NotANumber' has the trait 'Error', so its name has to end with 'Error', as in 'NotANumberError'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Read on after a success",
+        blocks: [
+          "`?.` reads a property only if there is no error. Otherwise, the result is the error itself, however long the chain is. In TypeScript, `?.` does this only for `undefined` and `null`.",
+          {
+            example: "staticIntroErrorChain",
+            output: ["lives in Graz", "There is no Bob"],
+            steps: [
+              {
+                label: "Write a dot",
+                explanation: "`find` may have returned an error, which has no `address`.",
+                edits: [{ find: "find(name)?.address", replace: "find(name).address" }],
+                expected: { error: "Property 'address' does not exist on type 'User | NoUserError'." },
+              },
+              {
+                label: "Promise a text",
+                explanation: "The error is still a part of the result, so the type has to mention it.",
+                edits: [{ find: "const cityOf = (name: string): string | NoUserError", replace: "const cityOf = (name: string): string" }],
+                expected: { error: "Type 'string | NoUserError' is not assignable to type 'string'." },
+              },
+            ],
+          },
         ],
       },
     ],
@@ -836,9 +961,9 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
             steps: [
               {
                 label: "Forget the error",
-                explanation: "Without the first handler, `rest` can still be an `Error`.",
-                edits: [{ find: "    (_: Error) => fallback,\n", replace: "" }],
-                expected: { error: "Type 'T | Error' is not assignable to type 'T'." },
+                explanation: "Without the first handler, `rest` can still be an `InternalError`.",
+                edits: [{ find: "    (_: InternalError) => fallback,\n", replace: "" }],
+                expected: { error: "Type 'T | InternalError' is not assignable to type 'T'." },
               },
             ],
           },
@@ -852,6 +977,44 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 explanation: "The result would contain a `T`, but only an `R` is allowed.",
                 edits: [{ find: "[change(first),", replace: "[first," }],
                 expected: { error: "Type '[] | (T | R)[]' is not assignable to type 'R[]'." },
+              },
+            ],
+          },
+          "`extends` says what the function needs to know about `T`. `cheapest` uses only the price, but it returns the same `T` that it got, so the name isn't lost.",
+          {
+            example: "staticIntroGenericKeep",
+            output: ["milk", "{ price: 1.5, name: 'milk', hot: false }"],
+            steps: [
+              {
+                label: "Write the type without T",
+                explanation: "This function returns an object that has only a price. The name is gone, also from the value.",
+                edits: [{ find: "<T extends { price: double }>(first: T, second: T): T", replace: "(first: { price: double }, second: { price: double }): { price: double }" }, { find: "console.log(cheapest(tea, milk).name);\n", replace: "" }],
+                expected: { output: ["{ price: 1.5 }"] },
+              },
+              {
+                label: "Return only the name",
+                explanation: "The type of the result says what is left. It has only a name, although `tea` has a price as well.",
+                edits: [{ find: "console.log(cheapest(tea, milk).name);\nconsole.log(cheapest(tea, milk));", replace: "const label = <T extends { name: string }>(value: T): { name: string } => value;\nconsole.log(label(tea));" }],
+                expected: { output: ["{ name: 'tea' }"] },
+              },
+            ],
+          },
+          "A type parameter can also stand for a key. `K extends keyof T` is the name of a property of `T`, and `T[K]` is the type of this property. So the first list contains texts, and the second one numbers.",
+          {
+            example: "staticIntroGenericKey",
+            output: ["[ 'Emma', 'Faust' ]", "[ 474n, 158n ]"],
+            steps: [
+              {
+                label: "Ask for a wrong key",
+                explanation: "`Book` has no such property.",
+                edits: [{ find: "column(books, \"pages\")", replace: "column(books, \"author\")" }],
+                expected: { error: "Argument of type '\"author\"' is not assignable to parameter of type 'keyof Book'." },
+              },
+              {
+                label: "Expect texts",
+                explanation: "The pages are numbers, and the compiler knows it.",
+                edits: [{ find: "console.log(column(books, \"pages\"));", replace: "const pages: string[] = column(books, \"pages\");" }],
+                expected: { error: "Type 'bigint[]' is not assignable to type 'string[]'." },
               },
             ],
           },
@@ -926,6 +1089,139 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
                 explanation: "The data has no email, so it isn't a `User`.",
                 edits: [{ find: "{ name: string }", replace: "{ name: string; email: string }" }],
                 expected: { output: ["The data has another shape", "The data has another shape"] },
+              },
+            ],
+          },
+          "The handlers also decide the type of the result. `size` declares none, and the compiler works it out for each call: a number for a text, a text for `null`, and everything else stays as it is.",
+          {
+            example: "staticIntroGenericResult",
+            output: ["3n", "nothing", "true"],
+            steps: [
+              {
+                label: "Expect a number",
+                explanation: "For `null`, the result is a text.",
+                edits: [{ find: "const missing: string", replace: "const missing: bigint" }],
+                expected: { error: "Type 'string' is not assignable to type 'bigint'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Generic functions are values",
+        blocks: [
+          "A generic function can be stored in an object and still works for every type. What `describe` does depends on `T`, but no type exists when the program runs. So the call passes along a function that tells a text from a list, which you can see in the JavaScript.",
+          {
+            example: "staticIntroGenericStored",
+            output: ["[ 'tea', 'tea' ]", "the text tea", "2 texts"],
+            steps: [
+              {
+                label: "Store it for one type",
+                explanation: "`describe<string>` is an ordinary function, which accepts only texts.",
+                edits: [{ find: "{ pair, describe }", replace: "{ pair, describe: describe<string> }" }],
+                expected: { error: "Argument of type 'string[]' is not assignable to parameter of type 'string'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Types can be computed",
+        blocks: [
+          "A type can depend on another one, with a condition and `infer`. `Mirrored` swaps the two sides of a `Pair`, at every depth. `mirror` does the same with the value, and the compiler checks that both agree.",
+          {
+            example: "staticIntroGenericMirror",
+            output: ["{ left: { left: true, right: 1.5 }, right: 'a' }", "true"],
+            steps: [
+              {
+                label: "Forget to swap",
+                explanation: "The type promises that the sides are swapped, so the function has to do it.",
+                edits: [{ find: "({ left: mirror(right), right: mirror(left) })", replace: "({ left: mirror(left), right: mirror(right) })" }],
+                expected: { error: "Type '{ left: Mirrored<A>; right: Mirrored<B>; }' is not assignable to type 'Mirrored<T>'." },
+              },
+              {
+                label: "Expect the old order",
+                explanation: "After swapping, the first value is the last one of `tree`.",
+                edits: [{ find: "const first: boolean", replace: "const first: string" }],
+                expected: { error: "Type 'boolean' is not assignable to type 'string'." },
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Traits",
+    sections: [
+      {
+        title: "Traits say what a class can do",
+        blocks: [
+          "An `interface` is a trait: it lists what a class must have, and a class gets it only by saying `implements`. A function asks for a trait after `extends`, and keeps the class: `larger` returns a `Square`, so the program can read its `side`.",
+          {
+            example: "staticIntroTrait",
+            output: ["circle of 12.56", "square of 9", "3"],
+            steps: [
+              {
+                label: "Forget the area",
+                explanation: "The compiler checks that a class keeps its promise.",
+                edits: [{ find: "    area(): double { return this.side * this.side; }\n", replace: "" }],
+                expected: { error: "Class 'Square' does not declare 'area' of trait 'Shape'." },
+              },
+              {
+                label: "Forget implements",
+                explanation: "The class has everything that a `Shape` needs, but it doesn't say that it is one. In TypeScript, this would be enough.",
+                edits: [{ find: "class Square implements Shape", replace: "class Square" }, { find: "console.log(larger(new Square(2), new Square(3)).side);", replace: "" }],
+                expected: { error: "Argument of type 'Square' is not assignable to parameter of type 'Shape'." },
+              },
+              {
+                label: "Mix two classes",
+                explanation: "`T` stands for one class, so both shapes must have it.",
+                edits: [{ find: "larger(new Square(2), new Square(3)).side", replace: "larger<Square>(new Square(2), new Circle(3)).side" }],
+                expected: { error: "Argument of type 'Circle' is not assignable to parameter of type 'Square'." },
+              },
+              {
+                label: "Use the trait as a type",
+                explanation: "A trait says something about a class, but it is no type for a value. A list names its classes, as in `(Circle | Square)[]`.",
+                edits: [{ find: "console.log(describe(new Circle(2)));", replace: "const shapes: Shape[] = [new Circle(2)];" }],
+                expected: { error: "Trait 'Shape' cannot be the type of a value. Use it as the constraint of a type parameter, as in '<T extends Shape>', or declare a record with 'type' instead of 'interface'." },
+              },
+            ],
+          },
+        ],
+      },
+      {
+        title: "Match traits",
+        blocks: [
+          "A handler can ask for a trait as well. It takes every class that has it, and in the handler, `priced` can do what the trait says.",
+          {
+            example: "staticIntroTraitMatch",
+            output: ["costs 2.5", "costs 4", "is free"],
+            steps: [
+              {
+                label: "Sell the water",
+                explanation: "As soon as `Water` has the trait, the first handler takes it. The last one can't be reached any more.",
+                edits: [{ find: "class Water {}", replace: "class Water implements Priced { price(): double { return 1; } }" }],
+                expected: { error: "This handler can never be reached, because the earlier handlers cover every value." },
+              },
+            ],
+          },
+          "`Error` is such a trait too, and that is why `<E extends Error>` takes every error.",
+        ],
+      },
+      {
+        title: "Traits can be generic",
+        blocks: [
+          "A trait can have type parameters. `Numbers` reads a `bigint` from a text, and `Switches` a `boolean`. `readAll` works for every `Reader`, and its result has the type that this one reads.",
+          {
+            example: "staticIntroTraitGeneric",
+            output: ["[ 7n, undefined ]", "[ true, undefined ]"],
+            steps: [
+              {
+                label: "Read the wrong type",
+                explanation: "`Numbers` promises to read numbers.",
+                edits: [{ find: "([n]: `${bigint}`) => n, _ =>", replace: "([n]: `${bigint}`) => `${n}`, _ =>" }],
+                expected: { error: "'read' does not have the type that trait 'Reader<bigint>' gives it." },
               },
             ],
           },

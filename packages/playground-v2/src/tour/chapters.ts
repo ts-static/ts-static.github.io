@@ -143,14 +143,14 @@ export const chapters: readonly Chapter[] = [
     introduction: [
       "This program reads a sum such as `2*(3+4)-5`, turns it into a tree and evaluates the tree.",
       "Template strings do the reading. `${bigint}${string}` is a text that starts with a whole number, and its pattern gives the number and the rest. Each function returns the `rest` that it didn't read.",
-      "A mistake in the text is an ordinary result: `parse` returns `Expression | Error`.",
+      "A mistake in the text is an ordinary result: `parse` returns `Expression | InternalError`.",
     ],
     steps: [
       {
         label: "Forget that parsing can fail",
-        explanation: "The result may be an `Error`, which can't be evaluated. So the program has to handle it.",
-        edits: [{ find: "${match(parse(text), ({ message }: Error) => message, e => `${evaluate(e)}`)}", replace: "${evaluate(parse(text))}" }],
-        expected: { error: "Argument of type 'Expression | Error' is not assignable to parameter of type 'Expression'." },
+        explanation: "The result may be an `InternalError`, which can't be evaluated. So the program has to handle it.",
+        edits: [{ find: "${match(parse(text), ({ message }: InternalError) => message, e => `${evaluate(e)}`)}", replace: "${evaluate(parse(text))}" }],
+        expected: { error: "Argument of type 'Expression | InternalError' is not assignable to parameter of type 'Expression'." },
       },
       {
         label: "Add an operator",

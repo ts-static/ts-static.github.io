@@ -16,7 +16,7 @@ self.addEventListener("message", async (event: MessageEvent<RunRequest>) => {
   try {
     await import(createUrl(entry, files, []))
   } catch (error) {
-    send({ done: false, log: { level: "error", text: error instanceof Error ? error.message : String(error) } })
+    send({ done: false, log: { level: "error", text: error instanceof Error ? error.message : show(error, false) } })
   }
   send({ done: true })
 })
@@ -55,12 +55,12 @@ function show(value: unknown, nested: boolean): string {
   if (Object.is(value, -0)) return "-0"
   if (typeof value !== "object" || value === null) return String(value)
   if (Array.isArray(value)) return value.length ? `[ ${value.map(item => show(item, true)).join(", ")} ]` : "[]"
+  // Only the `decimal` of the runtime says how to print it.
+  if (Symbol.for("nodejs.util.inspect.custom") in value) return String(value)
   const prototype = Object.getPrototypeOf(value)
-  if (prototype !== null && prototype !== Object.prototype) {
-    return "message" in value ? `Error(${JSON.stringify(value.message)})` : String(value)
-  }
+  const className = prototype === null || prototype === Object.prototype ? "" : `${prototype.constructor.name} `
   const properties = Object.entries(value).map(
     ([name, item]) => `${/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(name) ? name : JSON.stringify(name)}: ${show(item, true)}`
   )
-  return properties.length ? `{ ${properties.join(", ")} }` : "{}"
+  return className + (properties.length ? `{ ${properties.join(", ")} }` : "{}")
 }
