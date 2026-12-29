@@ -13,7 +13,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Values never change",
         blocks: [
-          "A value never changes after it has been created. To change something, a program creates a new value, and the old one stays as it was. In TypeScript, `const` protects only the name: the properties of an object can still change.",
+          "A value never changes after it has been created. To change something, a program creates a new value, and the old one stays as it was.",
           {
             example: "staticIntroImmutable",
             output: ["{ owner: 'Ada', items: [ 'tea' ] }", "{ owner: 'Ada', items: [ 'tea', 'milk' ] }"],
@@ -43,7 +43,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Numbers have three types",
         blocks: [
-          "A `bigint` is a whole number of any size. A `double` can have a fraction, but is rounded, like every number in TypeScript. A `decimal` is exact, with any number of digits. Written without a fraction, a number such as `2` can be a `bigint` or a `double`, whichever is needed. If nothing decides, it is a `bigint`.",
+          "A `bigint` is a whole number of any size. A `double` can have a fraction, but is rounded. A `decimal` is exact, with any number of digits. Written without a fraction, a number such as `2` can be a `bigint` or a `double`, whichever is needed. If nothing decides, it is a `bigint`.",
           {
             example: "staticIntroNumbers",
             output: ["1267650600228229401496703205376n", "1.5", "0.1000000000000000000001"],
@@ -69,7 +69,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
             ],
           },
-          "Numbers in JSON are `decimal`, so a program reads exactly what is written there. JavaScript would round both: `12345678901234567000` and `0.1`.",
+          "Numbers in JSON are `decimal`, so a program reads exactly what is written there. Nothing is rounded, however many digits a number has.",
           {
             example: "staticIntroDigits",
             output: ["{ id: 12345678901234567890, price: 0.1000000000000000000001 }"],
@@ -80,20 +80,20 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Texts consist of characters",
         blocks: [
-          "The length of a text is the number of its characters, and an emoji is one of them. JavaScript stores this emoji as two units, so there the length would be 6.",
+          "The length of a text is the number of its characters, and an emoji is one of them. A loop goes through the same characters.",
           {
             example: "staticIntroTexts",
             output: ["5n", "t-e-a- -🍵", "n", "é", "🍵"],
             steps: [
               {
                 label: "Read one character",
-                explanation: "`[...text]` makes a list of all characters, and a list has an index. In JavaScript, `text[4]` would be one half of the emoji.",
+                explanation: "A text has no index. `[...text]` makes a list of all characters, and a list has one.",
                 edits: [{ find: "console.log(text.length);", replace: "console.log(text[4]);" }],
                 expected: { error: "A string has no index when option 'static' is enabled. Write '[...text][index]' to make an array of its characters first." },
               },
               {
                 label: "Insert a list",
-                explanation: "Only texts, numbers and `boolean` can be inserted into a text. JavaScript would print `the letters t,e,a`.",
+                explanation: "Only texts, numbers and `boolean` can be inserted into a text. To insert a list, a program says how, for example with `join`.",
                 edits: [{ find: "console.log(text.length);", replace: "console.log(`the letters ${[...\"tea\"]}`);" }],
                 expected: { error: "A value of type 'string[]' cannot be inserted into a string when option 'static' is enabled. Only a string, boolean, bigint, double or decimal can." },
               },
@@ -111,7 +111,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
             steps: [
               {
                 label: "Use a number as a condition",
-                explanation: "In JavaScript, `0` and an empty text count as false. That hides mistakes, so a program has to say what it asks.",
+                explanation: "A number is neither true nor false, so a program has to say what it asks, as in `tags.length > 0`.",
                 edits: [{ find: "if (tags === [\"food\"]) continue;", replace: "if (tags.length) continue;" }],
                 expected: { error: "A condition must be a 'boolean' when option 'static' is enabled, but this has type 'bigint'. Compare the value, as in 'v !== undefined'." },
               },
@@ -143,7 +143,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
               {
                 label: "Ask which point is smaller",
-                explanation: "`<` compares two numbers or two texts. Objects have no order. JavaScript would answer `false`, whatever the points are.",
+                explanation: "`<` compares two numbers or two texts. Objects have no order.",
                 edits: [{ find: "line.from === { x: 0, y: 0 }", replace: "line.from < line.to" }],
                 expected: { error: "Operator '<' cannot be applied to types 'Point' and 'Point'." },
               },
@@ -175,7 +175,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
               {
                 label: "Compare with a missing number",
-                explanation: "`NaN` is the result of a calculation without an answer. Unlike in TypeScript, it equals itself, so every value does.",
+                explanation: "`NaN` is the result of a calculation without an answer. It equals itself, as every value does.",
                 edits: [
                   {
                     find: "console.log(line.from === { x: 0, y: 0 });",
@@ -231,7 +231,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
               {
                 label: "Write String",
-                explanation: "TypeScript accepts `String`, although `string` is meant almost always. Here the name is free, so a program can declare a `String` of its own.",
+                explanation: "The type of a text is `string`. The name `String` is free, so a program can declare a type of its own with it.",
                 edits: [{ find: "const celebrate", replace: "type Harbor = { city: String };\n\nconst celebrate" }],
                 expected: { error: "'String' cannot be used when option 'static' is enabled. Use 'string' instead." },
               },
@@ -262,7 +262,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Ask for the password again",
                 explanation:
-                  "The type says that there may be a number, and there is nothing. In TypeScript, this compiles too, but `member.password` would be the text `\"secret\"`.",
+                  "The type says that there may be a number, and there is nothing. The old password was dropped, so it can't appear as a number here.",
                 edits: [
                   {
                     find: "console.log(user);",
@@ -308,7 +308,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Values can be missing",
         blocks: [
-          "The `?` says that a user may have no email. A missing email and one that is `undefined` are the same, so `bob` has only a name. In TypeScript, `bob` would have an `email` that contains `undefined`.",
+          "The `?` says that a user may have no email. A missing email and one that is `undefined` are the same, so `bob` has only a name.",
           {
             example: "staticIntroMissing",
             output: ["{ name: 'Bob' }", "Ada: ada@example.org", "Bob: no email"],
@@ -327,7 +327,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
               {
                 label: "Spread a missing email",
-                explanation: "Bob has no email, so the one of Ada stays. In TypeScript, `undefined` would replace it.",
+                explanation: "Bob has no email, so the one of Ada stays.",
                 edits: [{ find: "console.log(bob);", replace: "console.log({ ...ada, ...bob });" }],
                 expected: {
                   output: ["{ name: 'Bob', email: 'ada@example.org' }", "Ada: ada@example.org", "Bob: no email"],
@@ -342,7 +342,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Take a third user",
                 explanation:
-                  "There are only two, so an element of an array can be missing too. By default, TypeScript doesn't warn, and the program stops when it runs.",
+                  "There are only two, so an element of an array can be missing too. The compiler asks for a check before the name is read.",
                 edits: [{ find: "console.log(bob);", replace: "console.log([ada, bob][2].name);" }],
                 expected: { error: "Object is possibly 'undefined'." },
               },
@@ -369,7 +369,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Expect a user",
                 explanation:
-                  "There may be no `user`. By default, TypeScript assumes that there is a text under every key.",
+                  "There may be no `user`. The type of an entry says so.",
                 edits: [
                   {
                     find: 'console.log(connect(complete({ port: "8080" })));',
@@ -381,7 +381,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Use a number for the port",
                 explanation:
-                  "The settings can replace the default port by a text, so the port is one or the other. TypeScript would say that it is always a number.",
+                  "The settings can replace the default port by a text, so the port is one or the other.",
                 edits: [
                   { find: 'port: "80" };', replace: "port: 80 };" },
                   {
@@ -501,7 +501,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               },
               {
                 label: "Take any text apart",
-                explanation: "A `string` has no parts. In JavaScript, this pattern would silently read the first character.",
+                explanation: "A `string` can be any text, so it has no parts that the pattern could read.",
                 edits: [{ find: "other => `no page: ${other}`", replace: "([other]: string) => `no page: ${other}`" }],
                 expected: {
                   error:
@@ -797,7 +797,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
         blocks: [
           "Functions are values too. Here, a text is either ready or has to be computed.",
           { example: "staticIntroMatchLazy", output: ["ready", "computed"], steps: [] },
-          "`match` even tells two functions apart by their types. JavaScript can't do that, so the compiler stores a number with each function. You can see it as `label` in the JavaScript.",
+          "`match` even tells two functions apart by their types. For this, the compiler stores a number with each function. You can see it as `label` in the JavaScript.",
           {
             example: "staticIntroMatchFunctions",
             output: ["the text Ada", "half of it is 1.5"],
@@ -837,7 +837,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Errors are values",
         blocks: [
-          "A function that can fail returns an error, and its type says so. An `InternalError` has only a message. The caller has to deal with it before using the result. In TypeScript, a function can throw an error without mentioning it in its type.",
+          "A function that can fail returns an error, and its type says so. An `InternalError` has only a message. The caller has to deal with it before using the result.",
           {
             example: "staticIntroErrors",
             output: ["You will be 37", "Sorry, 'young' is not an age"],
@@ -898,7 +898,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Read on after a success",
         blocks: [
-          "`?.` reads a property only if there is no error. Otherwise, the result is the error itself, however long the chain is. In TypeScript, `?.` does this only for `undefined` and `null`.",
+          "`?.` reads a property only if there is no error. Otherwise, the result is the error itself, however long the chain is. It does the same for `undefined` and `null`.",
           {
             example: "staticIntroErrorChain",
             output: ["lives in Graz", "There is no Bob"],
@@ -941,7 +941,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
               {
                 label: "Accept only objects",
                 explanation:
-                  "`{}` stands for every object, whatever its properties are, so a text isn't accepted. In TypeScript, `T extends {}` accepts everything except `undefined` and `null`.",
+                  "`{}` stands for every object, whatever its properties are, so a text isn't accepted.",
                 edits: [
                   {
                     find: "console.log(first<string>([]));",
@@ -1070,7 +1070,7 @@ export const article: readonly { title: string; sections: readonly Section[] }[]
       {
         title: "Match a type parameter",
         blocks: [
-          "A handler can also ask for `T` itself. `decode` accepts whatever type you call it with, and checks the data against it. As in TypeScript, there are no types when the program runs. Instead, the compiler creates a version of `decode` for `User` and another one for `User[]`, each with its own check.",
+          "A handler can also ask for `T` itself. `decode` accepts whatever type you call it with, and checks the data against it. There are no types when the program runs. Instead, the compiler creates a version of `decode` for `User` and another one for `User[]`, each with its own check.",
           {
             example: "staticIntroGenericDecode",
             output: ["Hello, Ada!", "The data has another shape"],

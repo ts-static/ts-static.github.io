@@ -30,7 +30,7 @@ export const chapters: readonly Chapter[] = [
     introduction: [
       "Each route is the type of a template string. `match` finds the first one that fits, and takes the path apart. In `GET /posts/${bigint}`, the `id` arrives as a number, so `/posts/two` is not found.",
       "`signedIn` calls the next function only if there is a user, so `user` is always a `string` there. `publish` asks for a post with a `text`, and `match` checks the JSON.",
-      "One request asks for a user named `constructor`. JavaScript finds something under this name in every object, but in ts-static `cities` contains only what was put there.",
+      "One request asks for a user named `constructor`. `cities` contains only what was put there, so nothing is found.",
     ],
     steps: [
       {
